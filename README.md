@@ -13,7 +13,7 @@
 
 </div>
 
-![首页 · 守护神（壁纸 1）](docs/screenshots/01-hero-guardian.png)
+![首页 · 守护神（壁纸 1）](https://raw.githubusercontent.com/EvilJoker/foyege-malfoy-theme/main/docs/screenshots/01-hero-guardian.png)
 
 ## 中文
 
@@ -21,9 +21,9 @@
 
 | | |
 |---|---|
-| ![壁纸 2 · 马尔福](docs/screenshots/02-wall-malfoy.png) | ![壁纸 3 · 起舞](docs/screenshots/03-wall-dance.png) |
-| ![壁纸 4 · 阅读](docs/screenshots/04-wall-reading.png) | ![设置页](docs/screenshots/05-settings.png) |
-| ![插件页（亮色壁纸下）](docs/screenshots/06-plugins.png) | |
+| ![壁纸 2 · 马尔福](https://raw.githubusercontent.com/EvilJoker/foyege-malfoy-theme/main/docs/screenshots/02-wall-malfoy.png) | ![壁纸 3 · 起舞](https://raw.githubusercontent.com/EvilJoker/foyege-malfoy-theme/main/docs/screenshots/03-wall-dance.png) |
+| ![壁纸 4 · 阅读](https://raw.githubusercontent.com/EvilJoker/foyege-malfoy-theme/main/docs/screenshots/04-wall-reading.png) | ![设置页](https://raw.githubusercontent.com/EvilJoker/foyege-malfoy-theme/main/docs/screenshots/05-settings.png) |
+| ![插件页（亮色壁纸下）](https://raw.githubusercontent.com/EvilJoker/foyege-malfoy-theme/main/docs/screenshots/06-plugins.png) | |
 
 ### 特性
 
@@ -73,6 +73,7 @@ npm run check           # node --check + tools/verify.mjs（94 个 token、4 张
 | 环境 | 状态 |
 |---|---|
 | DSH Web（`dsh` 0.2.0-rc.2，Linux，干净 profile） | ✅ 实测通过：主题加载、4 壁纸轮播、输入框 / 气泡 / 对话 / 设置 / 插件页截图验收 |
+| DSH Web（ContextBuddy 内置 DSH 0.4.0-rc.1，Linux，`web` profile 热加载） | ✅ 实测通过：壁纸、侧边栏玻璃、橙色输入框、插件页可读性正常 |
 | DSH Web 其它 0.2.x | 理论可用（依赖 `data-*` 属性与 `--dsw-*` token 名，小版本改名可能造成局部样式失效） |
 | DSH Desktop | 未实测（`dsh.client.platform` 为 `web`，桌面端若复用 Web 外壳应可用，欢迎反馈） |
 
@@ -139,7 +140,7 @@ dsh plugin --profile web add dsh-theme-malfoy
 dsh plugin --profile web add "link:$PWD/foyege-malfoy-theme"
 ```
 
-Tested on DSH Web `0.2.0-rc.2` (clean profile, Linux). Requires DSH `>= 0.2.0-0`. DSH Desktop is untested.
+Tested on DSH Web `0.2.0-rc.2` (clean profile, Linux) and ContextBuddy-bundled DSH `0.4.0-rc.1` (Linux, `web` profile, hot-loaded). Requires DSH `>= 0.2.0-0`. DSH Desktop is untested.
 
 ### Free & Donations
 

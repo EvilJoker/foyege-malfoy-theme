@@ -1,0 +1,62 @@
+name: Release
+
+# 推送 v* tag 时自动校验、发布 npm 包并创建 GitHub Release。
+# npm 侧需先在包设置里配置 Trusted Publisher（OIDC），无需在 GitHub 存放 npm token：
+#   Owner: EvilJoker  /  Repository: foyege-malfoy-theme  /  Workflow: release.yml
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write   # 创建 GitHub Release
+  id-token: write   # npm Trusted Publishing (OIDC)
+
+jobs:
+  release:
+    name: Publish to npm and GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org/'
+
+      - name: Ensure npm CLI supports trusted publishing
+        run: npm i -g npm@latest && npm --version
+
+      - name: Check tag matches package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          node -e '
+            const pkg = require("./package.json");
+            const tag = process.env.TAG;
+            if (tag !== "v" + pkg.version) {
+              console.error(`Tag ${tag} does not match package.json version ${pkg.version}`);
+              process.exit(1);
+            }
+            console.log(`Releasing ${pkg.name}@${pkg.version} from ${tag}`);
+          '
+
+      - name: Verify plugin contract and assets
+        run: npm run check
+
+      - name: Publish to npm (OIDC trusted publishing)
+        run: npm publish --provenance --access public --registry=https://registry.npmjs.org/
+
+      - name: Pack tarball for release asset
+        run: npm pack --pack-destination /tmp
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" /tmp/dsh-theme-malfoy-*.tgz \
+            --title "$TAG" \
+            --generate-notes
