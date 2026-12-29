@@ -1,0 +1,62 @@
+{
+  "name": "dsh-theme-malfoy",
+  "version": "0.1.0",
+  "description": "FOYEGE · Malfoy（守护神·夜幕）— DeepSeek Harness 主题：四张 4K 壁纸每 60 秒纯 CSS 轮播，浅杏橙气泡与输入框、深色半透明消息底衬，亮色壁纸下依然清晰可读。",
+  "type": "module",
+  "license": "MIT",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "lib",
+    "assets",
+    "locale",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "screenshots.json"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [],
+      "immediately": true
+    }
+  },
+  "engines": {
+    "dsh": ">=0.2.0-0"
+  },
+  "scripts": {
+    "check": "node --check lib/index.js && node --check lib/client.js && node tools/verify.mjs",
+    "verify": "node tools/verify.mjs"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "dsh-theme",
+    "dsh-skin",
+    "deepseek-harness",
+    "theme",
+    "skin",
+    "wallpaper",
+    "malfoy",
+    "patronus",
+    "foyege"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EvilJoker/foyege-malfoy-theme.git"
+  },
+  "homepage": "https://github.com/EvilJoker/foyege-malfoy-theme#readme",
+  "bugs": {
+    "url": "https://github.com/EvilJoker/foyege-malfoy-theme/issues"
+  },
+  "author": "FOYEGE (Ashton Sun)"
+}

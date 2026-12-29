@@ -1,0 +1,7 @@
+# dsh-theme-malfoy bundle patch：安装本包后由 cordis 自动挂载主题插件行。
+#   dsh plugin --profile web add dsh-theme-malfoy
+# 行名解析到本包：Host 半边是包 main（lib/index.js，负责 /malfoy-bg/* 资源路由），
+# 浏览器半边是 ./client 导出（lib/client.js），由客户端模块系统按 dsh.client 拾取。
+- insert:
+    - id: dsh-theme-malfoy
+      name: dsh-theme-malfoy

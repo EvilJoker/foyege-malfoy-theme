@@ -1,0 +1,203 @@
+#!/usr/bin/env node
+// 守护神·夜幕（dsh-theme-malfoy）自检工具
+//
+//   node tools/verify.mjs    （或 npm run check）
+//
+// 不需要 DSH 运行环境，在 Node 里用桩对象加载浏览器半边与宿主机半边：
+//   1. package.json / cordis.patch.yml 合同检查
+//   2. assets 四张壁纸的 PNG 签名与尺寸（3840×2158 无损原图）
+//   3. 浏览器半边：apply() 注册 token、注入样式、卸载清理
+//   4. 宿主半边：4 条 exact 资源路由与浏览器引用的 URL 一一对应，并可真实响应
+//   5. 轮播关键帧时间点与样式结构检查
+//   6. 关键配色对比度（WCAG）
+// 退出码非 0 表示有硬性项不达标。
+import { readFileSync, existsSync, statSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import vm from 'node:vm'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const failures = []
+const notes = []
+
+function check(label, ok, extra = '') {
+  if (ok) console.log(`  ok   ${label}`)
+  else {
+    console.log(`  FAIL ${label}${extra ? '  ' + extra : ''}`)
+    failures.push(label)
+  }
+}
+const read = (rel) => readFileSync(join(root, rel), 'utf8')
+
+// ── 1 · 包合同 ────────────────────────────────────────────────────
+console.log('\n[1] package.json / cordis.patch.yml')
+const pkg = JSON.parse(read('package.json'))
+check('name 是 dsh-theme-malfoy', pkg.name === 'dsh-theme-malfoy')
+check('声明 dsh.bundle.patch', pkg.dsh?.bundle?.patch === './cordis.patch.yml')
+check('声明 dsh.client.platform = web', pkg.dsh?.client?.platform === 'web')
+check('exports["./client"] 指向 lib/client.js', pkg.exports?.['./client'] === './lib/client.js')
+check('exports["."] 指向 lib/index.js', pkg.exports?.['.'] === './lib/index.js')
+check('files 包含 lib/assets/cordis.patch.yml/README/LICENSE', ['lib', 'assets', 'cordis.patch.yml', 'README.md', 'LICENSE'].every((f) => pkg.files?.includes(f)))
+check('repository 指向 GitHub', /github\.com\/[^/]+\/foyege-malfoy-theme/.test(pkg.repository?.url ?? ''))
+check('cordis.patch.yml 存在且包含包名', existsSync(join(root, 'cordis.patch.yml')) && read('cordis.patch.yml').includes('dsh-theme-malfoy'))
+check('LICENSE 存在', existsSync(join(root, 'LICENSE')))
+check('README.md 存在', existsSync(join(root, 'README.md')))
+
+// ── 2 · 壁纸素材 ──────────────────────────────────────────────────
+console.log('\n[2] assets/wall-1..4.png')
+const WALL_SIZE = [3840, 2158]
+for (let i = 1; i <= 4; i++) {
+  const file = join(root, 'assets', `wall-${i}.png`)
+  const ok = existsSync(file)
+  if (!ok) { check(`wall-${i}.png 存在`, false); continue }
+  const buf = readFileSync(file)
+  const isPng = buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  const w = buf.readUInt32BE(16)
+  const h = buf.readUInt32BE(20)
+  check(`wall-${i}.png 是 3840×2158 PNG（${(buf.length / 1048576).toFixed(1)} MB）`, isPng && w === WALL_SIZE[0] && h === WALL_SIZE[1], `实际 ${w}×${h}`)
+}
+check('assets/LICENSE.md 存在', existsSync(join(root, 'assets', 'LICENSE.md')))
+
+// ── 3 · 浏览器半边（桩 DOM 加载）────────────────────────────────────
+console.log('\n[3] lib/client.js（浏览器半边）')
+const clientSrc = read('lib/client.js')
+let captured = null
+const styleEl = {
+  id: '', textContent: '', attrs: {}, mounted: false,
+  setAttribute(k, v) { this.attrs[k] = v },
+  remove() { this.mounted = false },
+}
+const documentStub = {
+  getElementById(id) { return styleEl.mounted && styleEl.id === id ? styleEl : null },
+  createElement() { return styleEl },
+  head: { append(el) { el.mounted = true } },
+  documentElement: {
+    attrs: {},
+    setAttribute(k, v) { this.attrs[k] = v },
+    removeAttribute(k) { delete this.attrs[k] },
+  },
+}
+const windowStub = { __ModuleLoader__: { load(spec) { captured = spec } } }
+vm.runInNewContext(clientSrc, { window: windowStub, document: documentStub, console })
+check('通过 __ModuleLoader__.load 注册，id 为 dsh-theme-malfoy', captured?.id === 'dsh-theme-malfoy')
+
+const tokenCalls = []
+const effects = []
+let disposedTokens = 0
+const themeStub = {
+  overrideTokens(source, tokens) {
+    tokenCalls.push({ source, tokens })
+    return () => { disposedTokens += 1 }
+  },
+}
+const clientCtx = {
+  get(name) { return name === 'theme' ? themeStub : undefined },
+  effect(fn, label) {
+    const cleanup = fn()
+    if (typeof cleanup === 'function') effects.push({ label, cleanup })
+  },
+}
+let clientModule = null
+if (captured?.factory) {
+  clientModule = captured.factory((name) => { throw new Error(`client 不应 require("${name}")`) })
+  check('inject 只声明 theme 服务', JSON.stringify(clientModule.inject) === JSON.stringify(['theme']))
+  clientModule.apply(clientCtx)
+}
+
+const tok = tokenCalls[0]
+check('调用 theme.overrideTokens("malfoy", …) 一次', tokenCalls.length === 1 && tok?.source === 'malfoy')
+const tokenEntries = Object.entries(tok?.tokens ?? {})
+const shapeOk = tokenEntries.every(([k, v]) =>
+  k.startsWith('--dsw-') && v && typeof v === 'object'
+  && typeof v.light === 'string' && v.light.length > 0
+  && typeof v.dark === 'string' && v.dark.length > 0)
+check(`注入 ${tokenEntries.length} 个 --dsw-* token，全部符合 { light, dark } 值对`, tokenEntries.length >= 60 && shapeOk)
+check('本主题在 light/dark 下取同一套配色', tokenEntries.every(([, v]) => v.light === v.dark))
+const T = tok?.tokens ?? {}
+check('bg-base 完全透明（不遮壁纸）', T['--dsw-alias-bg-base']?.light === 'rgba(11, 19, 26, 0)')
+check('气泡 token = #F7BE82', T['--dsw-specific-bubble']?.light === '#F7BE82')
+check('输入框 token = #F7BE82', T['--dsw-specific-input-major']?.light === '#F7BE82')
+check('主文字为暖白 #F5EFE6', T['--dsw-alias-label-primary']?.light === '#F5EFE6')
+check('样式表已注入 <style id="dsh-theme-malfoy">', styleEl.mounted && styleEl.id === 'dsh-theme-malfoy' && styleEl.attrs['data-plugin'] === 'dsh-theme-malfoy')
+check('html 标记 data-dsh-malfoy="on"', documentStub.documentElement.attrs['data-dsh-malfoy'] === 'on')
+
+const css = styleEl.textContent
+const braceBalance = (s) => { let n = 0; for (const ch of s) { if (ch === '{') n += 1; else if (ch === '}') n -= 1; if (n < 0) return false } return n === 0 }
+check('CSS 花括号配平', braceBalance(css))
+check('CSS 不包含任何远程 http(s) 资源', !/url\(\s*['"]?https?:/.test(css))
+for (let i = 1; i <= 4; i++) {
+  check(`CSS 引用 /malfoy-bg/wall-${i}.png`, css.includes(`/malfoy-bg/wall-${i}.png?v=1`))
+}
+check('CSS 声明 @property 轮播自定义属性', css.includes('@property --malfoy-wall-b') && css.includes('@property --malfoy-wall-a'))
+check('CSS 含 reduced-motion 降级', css.includes('prefers-reduced-motion: reduce'))
+check('CSS 含助手消息底衬规则（assistant-step）', css.includes('[data-chat-flow-key][data-chat-flow-kind="assistant-step"]') && css.includes('rgba(8, 13, 18, 0.5)'))
+check('CSS 含用户气泡浅杏橙 + 深棕文字', css.includes('[class*="_userRow"] [class*="_bubble"]') && css.includes('background: #F7BE82 !important') && css.includes('color: #1A0F06 !important'))
+check('CSS 含输入框浅杏橙卡片与深棕文字', css.includes('[data-composer-card]') && css.includes('caret-color: #1A0F06'))
+check('CSS 含模态面板加深规则', css.includes('[class*="_overlay"] > [class*="_panel"]'))
+check('CSS 含非对话整页玻璃底规则', css.includes('[data-slot="main"] > section'))
+
+// 卸载清理
+for (const e of effects.reverse()) e.cleanup()
+check('卸载后样式表被移除', !styleEl.mounted)
+check('卸载后 html 标记被移除', documentStub.documentElement.attrs['data-dsh-malfoy'] === undefined)
+check('卸载后 token 层被归还', disposedTokens === 1)
+
+// ── 4 · 轮播关键帧 ────────────────────────────────────────────────
+console.log('\n[4] 轮播时间轴')
+const fadeBlock = css.match(/@keyframes malfoy-wall-a-fade\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
+const fadePairs = [...fadeBlock.matchAll(/(\d+(?:\.\d+)?)%\s*\{\s*opacity:\s*(\d+);?\s*\}/g)].map((m) => [Number(m[1]), Number(m[2])])
+const expectedFade = [[0, 0], [24.1667, 0], [25, 1], [49.1667, 1], [50, 0], [74.1667, 0], [75, 1], [99.1667, 1], [100, 0]]
+check('淡入淡出关键帧与 60s/张、2s 交叉淡化一致', JSON.stringify(fadePairs) === JSON.stringify(expectedFade), JSON.stringify(fadePairs))
+const bBlock = css.match(/@keyframes malfoy-wall-b-swap\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
+const aBlock = css.match(/@keyframes malfoy-wall-a-swap\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
+check('底层 ::before 在 1/3 张之间切换', bBlock.includes('wall-1.png') && bBlock.includes('wall-3.png') && bBlock.includes('49.2%') && bBlock.includes('99.2%'))
+check('上层 ::after 在 2/4 张之间切换', aBlock.includes('wall-2.png') && aBlock.includes('wall-4.png') && aBlock.includes('74.2%'))
+check('轮播周期为 240s', (css.match(/240s linear infinite/g) ?? []).length >= 3)
+
+// ── 5 · 宿主半边资源路由 ──────────────────────────────────────────
+console.log('\n[5] lib/index.js（宿主半边路由）')
+const host = (await import('../lib/index.js')).default
+const routes = []
+const hostEffects = []
+const hostCtx = {
+  webServer: {
+    register(route) { routes.push(route); return () => {} },
+  },
+  effect(fn) { hostEffects.push(fn()) },
+}
+host.apply(hostCtx)
+check('host 插件名为 dsh-theme-malfoy', host.name === 'dsh-theme-malfoy')
+check('注册 4 条 exact 路由', routes.length === 4 && routes.every((r) => r.kind === 'exact'))
+for (let i = 1; i <= 4; i++) {
+  const r = routes.find((x) => x.path === `/malfoy-bg/wall-${i}.png`)
+  check(`路由 /malfoy-bg/wall-${i}.png 存在`, Boolean(r))
+  if (!r) continue
+  let status = 0; let headers = {}; let body = null
+  await r.handler({}, { writeHead(s, h) { status = s; headers = h }, end(b) { body = b } })
+  const onDisk = readFileSync(join(root, 'assets', `wall-${i}.png`))
+  check(`  → 200 image/png 且字节与磁盘一致（${body?.length ?? 0} bytes）`, status === 200 && headers['Content-Type'] === 'image/png' && Buffer.isBuffer(body) && body.equals(onDisk))
+}
+for (const fn of hostEffects) if (typeof fn === 'function') fn()
+
+// ── 6 · 对比度（WCAG 2.x）──────────────────────────────────────────
+console.log('\n[6] 配色对比度')
+const hex2rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+const lum = ([r, g, b]) => {
+  const a = [r, g, b].map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
+  return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]
+}
+const ratio = (fg, bg) => { const l1 = lum(fg); const l2 = lum(bg); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05) }
+const over = (fgRgb, alpha, bgRgb) => fgRgb.map((v, i) => v * alpha + bgRgb[i] * (1 - alpha))
+const rBubble = ratio(hex2rgb('#1A0F06'), hex2rgb('#F7BE82'))
+check(`深棕文字 on 浅杏橙：#1A0F06 / #F7BE82 = ${rBubble.toFixed(2)}:1（≥ 4.5）`, rBubble >= 4.5)
+const rBody = ratio(hex2rgb('#F5EFE6'), over([9, 15, 21], 0.90, [255, 255, 255]))
+check(`暖白正文 on 模态面板（90% 深色叠纯白最坏情况）= ${rBody.toFixed(2)}:1（≥ 4.5）`, rBody >= 4.5)
+const rComposerHint = ratio(hex2rgb('#4A3420'), hex2rgb('#F7BE82'))
+check(`输入提示 #4A3420 on #F7BE82 = ${rComposerHint.toFixed(2)}:1（≥ 4.5）`, rComposerHint >= 4.5)
+const rAssistantWorst = ratio(hex2rgb('#F5EFE6'), over([8, 13, 18], 0.5, [255, 255, 255]))
+notes.push(`助手底衬 rgba(8,13,18,0.5) 压在纯白上的最坏对比度为 ${rAssistantWorst.toFixed(2)}:1；实际壁纸高光低于纯白，且用户实测 0.5 清晰。`)
+
+// ── 汇总 ──────────────────────────────────────────────────────────
+console.log('\n' + (failures.length === 0 ? `全部检查通过（${tokenEntries.length} 个 token，4 张壁纸，4 条路由）` : `失败 ${failures.length} 项：` + failures.join('；')))
+for (const n of notes) console.log('  note ' + n)
+process.exit(failures.length === 0 ? 0 : 1)
