@@ -61,8 +61,9 @@ npm 发布需要鉴权，二选一；**推荐 1**，两者可同时配置（1 �
 
 ## 三、已完成的里程碑
 
-- `0.1.0`：已发布到 npm（带 2 个 provenance 签名）并生成 GitHub Release `v0.1.0`；CI / Release 两条 workflow 均已跑绿。
-- 下一步：完成上面「方式 1」的一次性配置后，发 `0.1.1` 时就能验证真正全自动发布。
+- `0.1.0`：npm 首版（带 2 个 provenance 签名）+ GitHub Release `v0.1.0`。
+- **OIDC Trusted Publisher 已配置并激活为 `Status: Valid`**（`EvilJoker/foyege-malfoy-theme` + `release.yml`）；临时 bypass-2FA token 已删除，账号不再依赖长寿 token。
+- `0.1.1`：通过 `npm run release:patch` 打 `v0.1.1` tag，**由 GitHub Actions 全自动完成**：自检 → OIDC 发布 npm（带 provenance）→ 确认 registry 可见 → 创建 GitHub Release `v0.1.1` 并附 `.tgz`。整条长期自动发布链路已实测跑通。
 
 ## 四、版本规划建议
 
