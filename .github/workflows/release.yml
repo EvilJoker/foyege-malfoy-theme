@@ -46,7 +46,23 @@ jobs:
       - name: Verify plugin contract and assets
         run: npm run check
 
+      # 首版 0.1.0 需要账号 2FA 手工发布（npm 不允许给不存在的包配置 Trusted Publisher）。
+      # 若该版本已在 npm 上（首版手工发过），跳过 publish 仍继续创建 GitHub Release，
+      # 让 v0.1.0 tag 也能跑通；0.1.1 及以后均由 OIDC 真正自动发布。
+      - name: Check if version already exists on npm
+        id: npm_check
+        run: |
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "${NAME}@${VERSION}" version --registry=https://registry.npmjs.org/ >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "${NAME}@${VERSION} already published; skipping npm publish."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish to npm (OIDC trusted publishing)
+        if: steps.npm_check.outputs.exists != 'true'
         run: npm publish --provenance --access public --registry=https://registry.npmjs.org/
 
       - name: Pack tarball for release asset
