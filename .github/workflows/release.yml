@@ -1,8 +1,15 @@
 name: Release
 
-# 推送 v* tag 时自动校验、发布 npm 包并创建 GitHub Release。
-# npm 侧需先在包设置里配置 Trusted Publisher（OIDC），无需在 GitHub 存放 npm token：
-#   Owner: EvilJoker  /  Repository: foyege-malfoy-theme  /  Workflow: release.yml
+# 打上 v* tag 即自动完成整套发布动作：
+#   校验 tag 与版本一致 → 离线自检 → 发布 npm → 校验 npm 可见 → 打包 .tgz → 创建 GitHub Release
+#
+# npm 鉴权（二选一，OIDC 优先）：
+#   1) 推荐：npmjs 包设置里配置 Trusted Publisher（GitHub Actions，本文件），免 token、免 2FA、带 provenance
+#   2) 兜底：仓库 Secret NPM_TOKEN（bypass-2FA granular token），未配 Trusted Publisher 时也能自动发布
+#
+# 日常发版只需本机执行：npm version patch && git push --follow-tags
+# 或一条命令：npm run release:patch（会先做干净工作区 / 分支 / 自检检查）
+
 on:
   push:
     tags:
@@ -26,7 +33,7 @@ jobs:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org/'
 
-      - name: Ensure npm CLI supports trusted publishing
+      - name: Ensure npm CLI supports trusted publishing & staged publishing
         run: npm i -g npm@latest && npm --version
 
       - name: Check tag matches package version
@@ -46,9 +53,8 @@ jobs:
       - name: Verify plugin contract and assets
         run: npm run check
 
-      # 首版 0.1.0 需要账号 2FA 手工发布（npm 不允许给不存在的包配置 Trusted Publisher）。
-      # 若该版本已在 npm 上（首版手工发过），跳过 publish 仍继续创建 GitHub Release，
-      # 让 v0.1.0 tag 也能跑通；0.1.1 及以后均由 OIDC 真正自动发布。
+      # 幂等：该版本已在 npm 上则跳过 publish（例如首版 0.1.0 手工发布后打 v0.1.0 tag），
+      # 仍继续打包并创建 GitHub Release，保证整条链路可重复运行。
       - name: Check if version already exists on npm
         id: npm_check
         run: |
@@ -62,8 +68,32 @@ jobs:
           fi
 
       - name: Publish to npm (OIDC trusted publishing)
-        if: steps.npm_check.outputs.exists != 'true'
+        if: steps.npm_check.outputs.exists != 'true' && secrets.NPM_TOKEN == ''
         run: npm publish --provenance --access public --registry=https://registry.npmjs.org/
+
+      - name: Publish to npm (NPM_TOKEN fallback)
+        if: steps.npm_check.outputs.exists != 'true' && secrets.NPM_TOKEN != ''
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public --registry=https://registry.npmjs.org/
+
+      # npm 2026 新规下发布可能先进入 staged 区；轮询 registry 确认真正可见，避免静默失败。
+      - name: Confirm version is live on npm
+        if: steps.npm_check.outputs.exists != 'true'
+        run: |
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          for i in $(seq 1 6); do
+            LIVE=$(npm view "${NAME}@${VERSION}" version --registry=https://registry.npmjs.org/ 2>/dev/null || true)
+            if [ "$LIVE" = "$VERSION" ]; then
+              echo "Confirmed ${NAME}@${VERSION} is live on npm."
+              exit 0
+            fi
+            echo "Waiting for registry propagation ($i/6)..."
+            sleep 10
+          done
+          echo "::error::${NAME}@${VERSION} not visible on npm after publish (may be staged, needs approval)." >&2
+          exit 1
 
       - name: Pack tarball for release asset
         run: npm pack --pack-destination /tmp

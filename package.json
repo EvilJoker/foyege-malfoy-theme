@@ -39,7 +39,10 @@
   },
   "scripts": {
     "check": "node --check lib/index.js && node --check lib/client.js && node tools/verify.mjs",
-    "verify": "node tools/verify.mjs"
+    "verify": "node tools/verify.mjs",
+    "release:patch": "bash tools/release.sh patch",
+    "release:minor": "bash tools/release.sh minor",
+    "release:major": "bash tools/release.sh major"
   },
   "keywords": [
     "dsh",
