@@ -86,13 +86,14 @@ jobs:
         run: |
           NAME=$(node -p "require('./package.json').name")
           VERSION=$(node -p "require('./package.json').version")
-          for i in $(seq 1 6); do
+          # npm 新版本传播可能需 2~5 分钟，给足 30 次 × 10s = 5 分钟
+          for i in $(seq 1 30); do
             LIVE=$(npm view "${NAME}@${VERSION}" version --registry=https://registry.npmjs.org/ 2>/dev/null || true)
             if [ "$LIVE" = "$VERSION" ]; then
               echo "Confirmed ${NAME}@${VERSION} is live on npm."
               exit 0
             fi
-            echo "Waiting for registry propagation ($i/6)..."
+            echo "Waiting for registry propagation ($i/30)..."
             sleep 10
           done
           echo "::error::${NAME}@${VERSION} not visible on npm after publish (may be staged, needs approval)." >&2
