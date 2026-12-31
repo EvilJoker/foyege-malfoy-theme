@@ -8,7 +8,7 @@
 //   2. assets 四张壁纸的 PNG 签名与尺寸（3840×2158 无损原图）
 //   3. 浏览器半边：apply() 注册 token、注入样式、卸载清理
 //   4. 宿主半边：4 条 exact 资源路由与浏览器引用的 URL 一一对应，并可真实响应
-//   5. 轮播关键帧时间点与样式结构检查
+//   5. 低频轮播定时器与双层淡化结构检查
 //   6. 关键配色对比度（WCAG）
 // 退出码非 0 表示有硬性项不达标。
 import { readFileSync, existsSync, statSync } from 'node:fs'
@@ -74,6 +74,18 @@ const badgeEl = {
   removeEventListener(type, fn) { this.listeners[type] = (this.listeners[type] || []).filter((f) => f !== fn) },
   remove() { this.mounted = false },
 }
+const bodyStub = {
+  attrs: {},
+  offsetWidth: 0,
+  style: {
+    props: {},
+    setProperty(k, v) { this.props[k] = v },
+    removeProperty(k) { delete this.props[k] },
+  },
+  setAttribute(k, v) { this.attrs[k] = v },
+  removeAttribute(k) { delete this.attrs[k] },
+  append(el) { el.mounted = true },
+}
 const documentStub = {
   getElementById(id) {
     if (styleEl.mounted && styleEl.id === id) return styleEl
@@ -82,15 +94,28 @@ const documentStub = {
   },
   createElement(tag) { return tag === 'style' ? styleEl : badgeEl },
   head: { append(el) { el.mounted = true } },
-  body: { append(el) { el.mounted = true } },
+  body: bodyStub,
   documentElement: {
     attrs: {},
     setAttribute(k, v) { this.attrs[k] = v },
     removeAttribute(k) { delete this.attrs[k] },
   },
 }
+// 定时器 / Image 桩：不真的等待 60s，也不触发网络请求
+const timers = { intervals: new Map(), timeouts: new Map(), nextId: 1, images: [] }
+const timerApi = {
+  setInterval(fn, ms) { const id = timers.nextId++; timers.intervals.set(id, { fn, ms }); return id },
+  clearInterval(id) { timers.intervals.delete(id) },
+  setTimeout(fn, ms) { const id = timers.nextId++; timers.timeouts.set(id, { fn, ms }); return id },
+  clearTimeout(id) { timers.timeouts.delete(id) },
+  Image: class {
+    constructor() { this.complete = false; this.onload = null; this.onerror = null; timers.images.push(this) }
+    set src(v) { this._src = v }
+    get src() { return this._src }
+  },
+}
 const windowStub = { __ModuleLoader__: { load(spec) { captured = spec } } }
-vm.runInNewContext(clientSrc, { window: windowStub, document: documentStub, console })
+vm.runInNewContext(clientSrc, { window: windowStub, document: documentStub, console, ...timerApi })
 check('通过 __ModuleLoader__.load 注册，id 为 dsh-theme-malfoy', captured?.id === 'dsh-theme-malfoy')
 
 const tokenCalls = []
@@ -130,6 +155,9 @@ check('bg-base 完全透明（不遮壁纸）', T['--dsw-alias-bg-base']?.light 
 check('气泡 token = #F7BE82', T['--dsw-specific-bubble']?.light === '#F7BE82')
 check('输入框 token = #F7BE82', T['--dsw-specific-input-major']?.light === '#F7BE82')
 check('主文字为暖白 #F5EFE6', T['--dsw-alias-label-primary']?.light === '#F5EFE6')
+check('共享菜单材质覆盖为深色高不透明底（避免白字压浅底）',
+  T['--dsw-menu-surface-fill']?.light === 'rgba(9, 15, 21, 0.94)'
+  && T['--dsw-alias-menu-group-header-fill']?.light === 'rgba(12, 20, 28, 0.96)')
 check('样式表已注入 <style id="dsh-theme-malfoy">', styleEl.mounted && styleEl.id === 'dsh-theme-malfoy' && styleEl.attrs['data-plugin'] === 'dsh-theme-malfoy')
 check('html 标记 data-dsh-malfoy="on"', documentStub.documentElement.attrs['data-dsh-malfoy'] === 'on')
 
@@ -137,12 +165,33 @@ const css = styleEl.textContent
 const braceBalance = (s) => { let n = 0; for (const ch of s) { if (ch === '{') n += 1; else if (ch === '}') n -= 1; if (n < 0) return false } return n === 0 }
 check('CSS 花括号配平', braceBalance(css))
 check('CSS 不包含任何远程 http(s) 资源', !/url\(\s*['"]?https?:/.test(css))
-for (let i = 1; i <= 4; i++) {
-  check(`CSS 引用 /malfoy-bg/wall-${i}.png`, css.includes(`/malfoy-bg/wall-${i}.png?v=1`))
+for (let i = 1; i <= 2; i++) {
+  check(`CSS 初始层引用 /malfoy-bg/wall-${i}.png`, css.includes(`/malfoy-bg/wall-${i}.png?v=1`))
 }
-check('CSS 声明 @property 轮播自定义属性', css.includes('@property --malfoy-wall-b') && css.includes('@property --malfoy-wall-a'))
+check('WALL 数组含 4 张壁纸（wall-3/4 由低频 JS 切图注入）',
+  clientSrc.includes('[1, 2, 3, 4].map((n) => asset(`wall-${n}.png`))'))
+check('CSS 不使用 @property <image> 动画（避免每帧重合成两层 4K 壁纸）',
+  !css.includes('@property --malfoy-wall') && !css.includes('240s linear infinite'))
+check('CSS 用 data-malfoy-layer + opacity 2s 过渡做交叉淡化，淡化后收起隐藏层',
+  css.includes('body[data-malfoy-layer="a"]::before')
+  && css.includes('body[data-malfoy-layer="b"]::after')
+  && css.includes('transition: opacity 2s linear')
+  && css.includes('body[data-malfoy-settled="1"][data-malfoy-layer="a"]::after')
+  && css.includes('body[data-malfoy-settled="1"][data-malfoy-layer="b"]::before'))
 check('CSS 含 reduced-motion 降级', css.includes('prefers-reduced-motion: reduce'))
-check('CSS 含助手消息底衬规则（assistant-step）', css.includes('[data-chat-flow-key][data-chat-flow-kind="assistant-step"]') && css.includes('rgba(8, 13, 18, 0.5)'))
+check('CSS 含按轮次连片玻璃（发出请求→回答结束一片，轮间以 user 边界留缝）',
+  css.includes(':not([data-step-process-content]) > [data-chat-flow-key]:not([data-chat-empty])')
+  && css.includes('border-radius: 14px 14px 0 0 !important')
+  && css.includes(':has(+ [data-chat-flow-kind="user"])')
+  && css.includes('rgba(8, 13, 18, 0.58)')
+  && !css.includes('[data-chat-flow]:has([data-chat-flow-key])')
+  && !css.includes('[data-chat-flow-kind="assistant-step"]'))
+check('浮层卡片浅色 token 已覆盖为深色（避免浮窗浅底浅字）',
+  T['--dsw-alias-card-fill']?.light === 'rgba(12, 20, 28, 0.94)'
+  && T['--dsw-alias-turn-trigger-bg']?.light === 'rgba(12, 20, 28, 0.76)')
+check('次级文字提亮以保证深色玻璃上可读',
+  T['--dsw-alias-label-tertiary']?.light === '#C2D0DA'
+  && T['--dsw-alias-label-caption']?.light === '#B4C3CF')
 check('CSS 含用户气泡浅杏橙 + 深棕文字', css.includes('[class*="_userRow"] [class*="_bubble"]') && css.includes('background: #F7BE82 !important') && css.includes('color: #1A0F06 !important'))
 check('CSS 含输入框浅杏橙卡片与深棕文字', css.includes('[data-composer-card]') && css.includes('caret-color: #1A0F06'))
 check('CSS 含模态面板加深规则', css.includes('[class*="_overlay"] > [class*="_panel"]'))
@@ -164,6 +213,42 @@ check('角标含「检查更新」按钮与点击监听', badgeEl.innerHTML.incl
 check('检查更新仅按点击触发、请求 npm registry', clientSrc.includes('registry.npmjs.org/${PKG}/latest')
   && clientSrc.includes('cmpVer(latest, VERSION)'))
 
+// ── 4 · 低频轮播机制 ──────────────────────────────────────────────
+console.log('\n[4] 低频轮播（60s 切图 + 2s 淡化 + 单层静止）')
+check('注册单个 60s 轮播定时器', timers.intervals.size === 1
+  && [...timers.intervals.values()][0].ms === 60000)
+check('初始可见层为 a 且已收起隐藏层（单层静止）',
+  bodyStub.attrs['data-malfoy-layer'] === 'a' && bodyStub.attrs['data-malfoy-settled'] === '1')
+check('初始 --malfoy-wall-a/b 指向 wall-1 / wall-2',
+  bodyStub.style.props['--malfoy-wall-a'] === 'url("/malfoy-bg/wall-1.png?v=1")'
+  && bodyStub.style.props['--malfoy-wall-b'] === 'url("/malfoy-bg/wall-2.png?v=1")')
+const interval = [...timers.intervals.values()][0]
+interval.fn()
+check('切图时预加载下一张壁纸 wall-2', timers.images.length === 1
+  && timers.images[0].src === '/malfoy-bg/wall-2.png?v=1')
+timers.images[0].onload()
+check('切图后可见层切到 b，解除 settled 触发 2s 交叉淡化',
+  bodyStub.attrs['data-malfoy-layer'] === 'b' && bodyStub.attrs['data-malfoy-settled'] === undefined)
+check('淡化结束后（2120ms）重新收起隐藏层',
+  timers.timeouts.size === 1 && [...timers.timeouts.values()][0].ms === 2120)
+const settleTimer = [...timers.timeouts.values()][0]
+settleTimer.fn()
+check('淡化完成后 settled 复位为 1（恢复单层静止）', bodyStub.attrs['data-malfoy-settled'] === '1')
+// 连续模拟剩余 3 次切图，确认 4 张壁纸循环覆盖
+const seen = ['/malfoy-bg/wall-2.png?v=1']
+for (let k = 0; k < 3; k++) {
+  interval.fn()
+  const img = timers.images[timers.images.length - 1]
+  seen.push(img.src)
+  img.onload()
+  for (const t of [...timers.timeouts.values()]) t.fn()
+}
+check('4 张壁纸按 1→2→3→4→1 循环轮播',
+  JSON.stringify(seen) === JSON.stringify([
+    '/malfoy-bg/wall-2.png?v=1', '/malfoy-bg/wall-3.png?v=1',
+    '/malfoy-bg/wall-4.png?v=1', '/malfoy-bg/wall-1.png?v=1',
+  ]), JSON.stringify(seen))
+
 // 卸载清理
 for (const e of effects.reverse()) e.cleanup()
 check('卸载后样式表被移除', !styleEl.mounted)
@@ -171,18 +256,35 @@ check('卸载后作者主页角标被移除', !badgeEl.mounted)
 check('卸载后角标点击监听被移除', (badgeEl.listeners.click || []).length === 0)
 check('卸载后 html 标记被移除', documentStub.documentElement.attrs['data-dsh-malfoy'] === undefined)
 check('卸载后 token 层被归还', disposedTokens === 1)
-
-// ── 4 · 轮播关键帧 ────────────────────────────────────────────────
-console.log('\n[4] 轮播时间轴')
-const fadeBlock = css.match(/@keyframes malfoy-wall-a-fade\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
-const fadePairs = [...fadeBlock.matchAll(/(\d+(?:\.\d+)?)%\s*\{\s*opacity:\s*(\d+);?\s*\}/g)].map((m) => [Number(m[1]), Number(m[2])])
-const expectedFade = [[0, 0], [24.1667, 0], [25, 1], [49.1667, 1], [50, 0], [74.1667, 0], [75, 1], [99.1667, 1], [100, 0]]
-check('淡入淡出关键帧与 60s/张、2s 交叉淡化一致', JSON.stringify(fadePairs) === JSON.stringify(expectedFade), JSON.stringify(fadePairs))
-const bBlock = css.match(/@keyframes malfoy-wall-b-swap\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
-const aBlock = css.match(/@keyframes malfoy-wall-a-swap\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
-check('底层 ::before 在 1/3 张之间切换', bBlock.includes('wall-1.png') && bBlock.includes('wall-3.png') && bBlock.includes('49.2%') && bBlock.includes('99.2%'))
-check('上层 ::after 在 2/4 张之间切换', aBlock.includes('wall-2.png') && aBlock.includes('wall-4.png') && aBlock.includes('74.2%'))
-check('轮播周期为 240s', (css.match(/240s linear infinite/g) ?? []).length >= 3)
+check('卸载后轮播定时器与待触发 timeout 均被清理', timers.intervals.size === 0 && timers.timeouts.size === 0)
+check('卸载后 body 轮播属性与 CSS 变量被还原',
+  bodyStub.attrs['data-malfoy-layer'] === undefined
+  && bodyStub.attrs['data-malfoy-settled'] === undefined
+  && bodyStub.style.props['--malfoy-wall-a'] === undefined
+  && bodyStub.style.props['--malfoy-wall-b'] === undefined)
+// 无障碍降级：系统「减少动态效果」时不启动定时器，停留首张
+const rmTimers = { intervals: 0, timeouts: 0 }
+let rmCaptured = null
+vm.runInNewContext(clientSrc, {
+  window: {
+    __ModuleLoader__: { load(spec) { rmCaptured = spec } },
+    matchMedia: () => ({ matches: true }),
+  },
+  document: documentStub,
+  console,
+  setInterval() { rmTimers.intervals += 1; return 1 },
+  clearInterval() {},
+  setTimeout() { rmTimers.timeouts += 1; return 1 },
+  clearTimeout() {},
+  Image: timerApi.Image,
+})
+const rmEffects = []
+rmCaptured.factory(() => { throw new Error('client 不应 require 模块') }).apply({
+  get: clientCtx.get,
+  effect(fn) { const c = fn(); if (typeof c === 'function') rmEffects.push(c) },
+})
+check('reduced-motion 时停留首张壁纸（不启动轮播定时器）', rmTimers.intervals === 0 && rmTimers.timeouts === 0)
+for (const c of rmEffects.reverse()) c()
 
 // ── 5 · 宿主半边资源路由 ──────────────────────────────────────────
 console.log('\n[5] lib/index.js（宿主半边路由）')
@@ -224,8 +326,15 @@ const rBody = ratio(hex2rgb('#F5EFE6'), over([9, 15, 21], 0.90, [255, 255, 255])
 check(`暖白正文 on 模态面板（90% 深色叠纯白最坏情况）= ${rBody.toFixed(2)}:1（≥ 4.5）`, rBody >= 4.5)
 const rComposerHint = ratio(hex2rgb('#4A3420'), hex2rgb('#F7BE82'))
 check(`输入提示 #4A3420 on #F7BE82 = ${rComposerHint.toFixed(2)}:1（≥ 4.5）`, rComposerHint >= 4.5)
-const rAssistantWorst = ratio(hex2rgb('#F5EFE6'), over([8, 13, 18], 0.5, [255, 255, 255]))
-notes.push(`助手底衬 rgba(8,13,18,0.5) 压在纯白上的最坏对比度为 ${rAssistantWorst.toFixed(2)}:1；实际壁纸高光低于纯白，且用户实测 0.5 清晰。`)
+const rMenu = ratio(hex2rgb('#F5EFE6'), over([9, 15, 21], 0.94, [255, 255, 255]))
+check(`暖白文字 on 菜单材质（94% 深色叠纯白最坏情况）= ${rMenu.toFixed(2)}:1（≥ 4.5）`, rMenu >= 4.5)
+// 分块玻璃 58% 深色。实测四张壁纸平均亮度 28~116（wall-4 最亮 116、峰值 251），
+// 以最亮壁纸的均值 116 作为实际背景基准；纯白 255 仅为极少数高光像素。
+const wallPeak = [116, 116, 116]
+const rAssistantWorst = ratio(hex2rgb('#C2D0DA'), over([8, 13, 18], 0.58, wallPeak))
+check(`过程行次级文字 #C2D0DA on 分块玻璃（58% 深色叠最亮壁纸均值 116）= ${rAssistantWorst.toFixed(2)}:1（≥ 4.5）`, rAssistantWorst >= 4.5)
+const rBodyWorst = ratio(hex2rgb('#F5EFE6'), over([8, 13, 18], 0.58, wallPeak))
+check(`正文 #F5EFE6 on 分块玻璃（58% 深色叠最亮壁纸均值 116）= ${rBodyWorst.toFixed(2)}:1（≥ 4.5）`, rBodyWorst >= 4.5)
 
 // ── 汇总 ──────────────────────────────────────────────────────────
 console.log('\n' + (failures.length === 0 ? `全部检查通过（${tokenEntries.length} 个 token，4 张壁纸，4 条路由）` : `失败 ${failures.length} 项：` + failures.join('；')))

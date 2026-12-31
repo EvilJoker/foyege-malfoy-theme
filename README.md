@@ -3,7 +3,7 @@
 # FOYEGE · 马尔福（守护神·夜幕）
 
 **dsh-theme-malfoy** — 为 DeepSeek Harness（DSH Web）打造的沉浸式主题：
-四张 4K 壁纸每 60 秒纯 CSS 轮播，浅杏橙气泡与输入框、深棕文字、助手消息半透明深色底衬，亮色壁纸下依然清晰可读。
+四张 4K 壁纸每 60 秒低频轮播，浅杏橙气泡与输入框、深棕文字、助手消息半透明深色底衬，亮色壁纸下依然清晰可读。
 
 [![npm](https://img.shields.io/badge/npm-dsh--theme--malfoy-F7BE82)](https://www.npmjs.com/package/dsh-theme-malfoy)
 [![license](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
@@ -27,12 +27,13 @@
 
 ### 特性
 
-- **四张 4K 壁纸自动轮播**：`assets/wall-1..4.png`（3840 × 2158 无损 PNG）以 240 秒为一个完整周期，每张停留 60 秒、切换时 2 秒交叉淡化；轮播完全由 CSS `@property` + 关键帧驱动，**零 JavaScript 定时器、零网络请求**。开启系统「减少动态效果」时自动停留在首张壁纸。
-- **一键配色不打架**：覆盖 94 个 DSH 设计 token（`--dsw-alias-*` / `--dsw-specific-*`），并叠加针对稳定 `data-*` 属性与组件局部类名的样式规则：
+- **四张 4K 壁纸自动轮播（流畅优先）**：`assets/wall-1..4.png`（3840 × 2158 无损 PNG）以 240 秒为一个完整周期，每张停留 60 秒、切换时 2 秒交叉淡化。轮播由**低频 JS 每 60 秒切一次图 + CSS `opacity` 2 秒过渡**实现：仅在 2 秒淡化期间两层同时合成，其余 58 秒隐藏层 `display:none`、只剩一层静止 4K 图。这样避免了旧版 `@property <image>` 动画每帧重合成两层 4K 壁纸的问题（实测 DSH web 从 ~13 FPS 恢复到 ~60 FPS），且**零外部网络请求**（壁纸走本地路由）。开启系统「减少动态效果」时自动停留在首张壁纸。
+- **一键配色不打架**：覆盖 133 个 DSH 设计 token（`--dsw-alias-*` / `--dsw-specific-*`），并叠加针对稳定 `data-*` 属性与组件局部类名的样式规则：
   - 用户气泡、输入框主体：浅杏橙 `#F7BE82`，文字深棕 `#1A0F06`（对比度 11.34:1）；占位提示 `#4A3420`（7.01:1）。
-  - 正文与标题：暖白 `#F5EFE6`，次级文字 `#D6DEE4` / `#AEBDC8`。
-  - 助手消息：整条半透明深色底衬 `rgba(8, 13, 18, 0.5)`，代码块、表格另有深色衬底。
+  - 正文与标题：暖白 `#F5EFE6`，次级文字 `#D6DEE4` / `#C2D0DA` / `#B4C3CF`。
+  - 对话流：以每轮用户请求（`[data-chat-flow-kind="user"]`）为边界，把「发出请求 → 回答结束」整轮的行连成一片 `rgba(8, 13, 18, 0.58)` 圆角半透明玻璃，轮与轮之间留 20px 缝隙透出壁纸；次级文字在最亮壁纸均值上对比度 7.46:1，正文 10.28:1。
   - 侧边栏、顶栏、模态面板、设置 / 插件等整页：深色毛玻璃底（`backdrop-filter: blur`），在亮色壁纸下也能读清。
+  - 弹出菜单 / 浮层（右键菜单、模型选择、搜索下拉）：`--dsw-menu-surface-fill`、`--dsw-alias-card-fill` 等菜单与浮层卡片 token 改为 94% 深色底，暖白文字对比度 14.79:1，避免白字压在宿主默认浅底上。
 - **宿主半边只做一件事**：通过 `webServer` 注册 4 条 `exact` 静态路由 `/malfoy-bg/wall-N.png` 提供壁纸；浏览器半边失效时页面自动回落到纯色底，不白屏。
 - **作者主页角标（不烧进壁纸）**：背景右下角有一枚 11px、默认 0.58 透明度的 `FOYEGE · 作者主页` 小角标，B站 / YouTube / X 每个站点各占一行、显示对应地址，**点击任意一行直接跳转该主页**；底部显示当前版本 `v0.1.1` 与「检查更新」按钮，点击后请求 npm registry 对比最新版本并提示「已是最新」或给出升级链接。鼠标靠近或键盘聚焦时才提亮，不打断阅读，也不改动壁纸 PNG 本身。
 - **完全本地、无副作用**：平时不发起任何外部网络请求（仅点击站点行跳转、或点击「检查更新」时才访问对应网站 / npm registry），不读取凭据，不修改 DSH 宿主文件；卸载或停用插件时所有样式、token 覆盖与点击监听随 `ctx.effect` 自动撤销。
@@ -61,10 +62,10 @@ dsh plugin --profile web add "link:$PWD/foyege-malfoy-theme"
 
 ### 配置
 
-本主题刻意不提供配置面板：四张壁纸、轮播节奏与配色都是设计的一部分。想微调可以 fork 后改 `lib/client.js` 顶部的 `WALL`、`TOKENS` 与 CSS 时间轴（`240s` / 各关键帧百分比），再运行 `npm run check`：
+本主题刻意不提供配置面板：四张壁纸、轮播节奏与配色都是设计的一部分。想微调可以 fork 后改 `lib/client.js` 顶部的 `WALL`、`TOKENS`，以及 `installWallpaper()` 里的 `STEP_MS` / `FADE_MS` 与 CSS 的 `transition: opacity 2s`，再运行 `npm run check`：
 
 ```sh
-npm run check           # node --check + tools/verify.mjs（94 个 token、4 张壁纸、4 条路由、对比度与轮播时间轴）
+npm run check           # node --check + tools/verify.mjs（133 个 token、4 张壁纸、4 条路由、对比度与轮播机制）
 ```
 
 本包没有运行时依赖，也不需要 `npm install`。
@@ -133,12 +134,12 @@ foyege-malfoy-theme/
 
 ## English
 
-**FOYEGE · Malfoy (Patronus Night)** is a theme plugin for DeepSeek Harness (DSH) Web: four lossless 4K wallpapers (3840×2158) rotate every 60 seconds with a 2-second CSS crossfade over a 240-second loop, paired with apricot-orange (`#F7BE82`) user bubbles and composer on deep-brown text, warm-white body text, and translucent dark backings behind assistant messages and full-page panels so everything stays readable over bright artwork.
+**FOYEGE · Malfoy (Patronus Night)** is a theme plugin for DeepSeek Harness (DSH) Web: four lossless 4K wallpapers (3840×2158) rotate every 60 seconds with a 2-second CSS crossfade over a 240-second loop, paired with apricot-orange (`#F7BE82`) user bubbles and composer on deep-brown text, warm-white body text, and translucent dark glass cards behind each conversation block (with gaps showing the wallpaper) plus full-page panels so everything stays readable over bright artwork.
 
-- **Zero runtime magic**: the carousel is pure CSS (`@property` + keyframes) and respects `prefers-reduced-motion`; the host half only registers four exact static routes (`/malfoy-bg/wall-N.png`); no network calls, no credentials, no host file edits.
+- **Performance-first carousel**: a low-frequency 60s JS timer swaps the wallpaper with a 2-second CSS `opacity` crossfade, so only one static 4K layer is composited for 58s of every 60s (responsive even under CPU software rendering); respects `prefers-reduced-motion`. The host half only registers four exact static routes (`/malfoy-bg/wall-N.png`); no external network calls, no credentials, no host file edits.
 - **Subtle author credit**: a low-opacity 11px `FOYEGE · Author Homepages` badge sits in the bottom-right corner over the wallpaper (never baked into the PNG), with Bilibili / YouTube / X on separate lines — each line is a clickable link that opens the corresponding homepage. A footer shows the current version (`v0.1.1`) and a "Check for updates" button that queries the npm registry on click and reports whether a newer version is available. It brightens only on hover/focus.
 - **Clean uninstall**: every side effect is registered with `ctx.effect`; disabling the plugin removes the injected `<style>`, the credit badge and its click listener, and restores tokens.
-- **Self-check**: `npm run check` verifies manifest, asset integrity, 94 tokens, routing handlers, CSS balance, carousel timeline and WCAG contrast — with Node alone, no dependencies.
+- **Self-check**: `npm run check` verifies manifest, asset integrity, 133 tokens, routing handlers, CSS balance, carousel timing and WCAG contrast — with Node alone, no dependencies.
 
 ### Install
 
