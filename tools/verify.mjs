@@ -67,10 +67,22 @@ const styleEl = {
   setAttribute(k, v) { this.attrs[k] = v },
   remove() { this.mounted = false },
 }
+const badgeEl = {
+  id: '', innerHTML: '', attrs: {}, mounted: false, listeners: {},
+  setAttribute(k, v) { this.attrs[k] = v },
+  addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn) },
+  removeEventListener(type, fn) { this.listeners[type] = (this.listeners[type] || []).filter((f) => f !== fn) },
+  remove() { this.mounted = false },
+}
 const documentStub = {
-  getElementById(id) { return styleEl.mounted && styleEl.id === id ? styleEl : null },
-  createElement() { return styleEl },
+  getElementById(id) {
+    if (styleEl.mounted && styleEl.id === id) return styleEl
+    if (badgeEl.mounted && badgeEl.id === id) return badgeEl
+    return null
+  },
+  createElement(tag) { return tag === 'style' ? styleEl : badgeEl },
   head: { append(el) { el.mounted = true } },
+  body: { append(el) { el.mounted = true } },
   documentElement: {
     attrs: {},
     setAttribute(k, v) { this.attrs[k] = v },
@@ -135,10 +147,28 @@ check('CSS 含用户气泡浅杏橙 + 深棕文字', css.includes('[class*="_use
 check('CSS 含输入框浅杏橙卡片与深棕文字', css.includes('[data-composer-card]') && css.includes('caret-color: #1A0F06'))
 check('CSS 含模态面板加深规则', css.includes('[class*="_overlay"] > [class*="_panel"]'))
 check('CSS 含非对话整页玻璃底规则', css.includes('[data-slot="main"] > section'))
+check('CSS 含右下角作者主页角标（低透明度，悬停提亮）', css.includes('#dsh-theme-malfoy-credit') && css.includes('opacity: 0.58') && css.includes(':focus-within'))
+check('角标竖排：每站点一行、整行可点击直达',
+  css.includes('flex-direction: column !important') && badgeEl.innerHTML.includes('class="malfoy-credit-row"')
+  && (badgeEl.innerHTML.match(/class="malfoy-credit-row"/g) || []).length === 3)
+check('角标已挂载到 body 且含 B站 / YouTube / X 官方主页',
+  badgeEl.mounted && badgeEl.attrs['data-plugin'] === 'dsh-theme-malfoy'
+  && badgeEl.innerHTML.includes('https://space.bilibili.com/1383971575')
+  && badgeEl.innerHTML.includes('https://www.youtube.com/@Fo_yege1664')
+  && badgeEl.innerHTML.includes('https://x.com/Foyege24')
+  && badgeEl.innerHTML.includes('noopener noreferrer'))
+const pkgVersion = JSON.parse(read('package.json')).version
+check(`角标显示版本号 v${pkgVersion} 与 package.json 一致`, badgeEl.innerHTML.includes(`>v${pkgVersion}<`))
+check('角标含「检查更新」按钮与点击监听', badgeEl.innerHTML.includes('data-malfoy-check')
+  && (badgeEl.listeners.click || []).length === 1)
+check('检查更新仅按点击触发、请求 npm registry', clientSrc.includes('registry.npmjs.org/${PKG}/latest')
+  && clientSrc.includes('cmpVer(latest, VERSION)'))
 
 // 卸载清理
 for (const e of effects.reverse()) e.cleanup()
 check('卸载后样式表被移除', !styleEl.mounted)
+check('卸载后作者主页角标被移除', !badgeEl.mounted)
+check('卸载后角标点击监听被移除', (badgeEl.listeners.click || []).length === 0)
 check('卸载后 html 标记被移除', documentStub.documentElement.attrs['data-dsh-malfoy'] === undefined)
 check('卸载后 token 层被归还', disposedTokens === 1)
 

@@ -34,8 +34,9 @@
   - 助手消息：整条半透明深色底衬 `rgba(8, 13, 18, 0.5)`，代码块、表格另有深色衬底。
   - 侧边栏、顶栏、模态面板、设置 / 插件等整页：深色毛玻璃底（`backdrop-filter: blur`），在亮色壁纸下也能读清。
 - **宿主半边只做一件事**：通过 `webServer` 注册 4 条 `exact` 静态路由 `/malfoy-bg/wall-N.png` 提供壁纸；浏览器半边失效时页面自动回落到纯色底，不白屏。
-- **完全本地、无副作用**：不发起任何外部网络请求，不读取凭据，不修改 DSH 宿主文件；卸载或停用插件时所有样式与 token 覆盖随 `ctx.effect` 自动撤销。
-- **卸载干净**：`apply()` 里所有副作用都登记在 `ctx.effect`，停用或卸载时移除 `<style id="dsh-theme-malfoy">`、移除 `html[data-dsh-malfoy]` 属性并释放 token 覆盖。
+- **作者主页角标（不烧进壁纸）**：背景右下角有一枚 11px、默认 0.58 透明度的 `FOYEGE · 作者主页` 小角标，B站 / YouTube / X 每个站点各占一行、显示对应地址，**点击任意一行直接跳转该主页**；底部显示当前版本 `v0.1.1` 与「检查更新」按钮，点击后请求 npm registry 对比最新版本并提示「已是最新」或给出升级链接。鼠标靠近或键盘聚焦时才提亮，不打断阅读，也不改动壁纸 PNG 本身。
+- **完全本地、无副作用**：平时不发起任何外部网络请求（仅点击站点行跳转、或点击「检查更新」时才访问对应网站 / npm registry），不读取凭据，不修改 DSH 宿主文件；卸载或停用插件时所有样式、token 覆盖与点击监听随 `ctx.effect` 自动撤销。
+- **卸载干净**：`apply()` 里所有副作用都登记在 `ctx.effect`，停用或卸载时移除 `<style id="dsh-theme-malfoy">`、右下角角标、移除 `html[data-dsh-malfoy]` 属性并释放 token 覆盖。
 
 ### 安装
 
@@ -112,6 +113,12 @@ foyege-malfoy-theme/
 └── README.md
 ```
 
+### 作者主页
+
+- B站：<https://space.bilibili.com/1383971575>
+- YouTube：<https://www.youtube.com/@Fo_yege1664>
+- X：<https://x.com/Foyege24>
+
 ### 致谢与参考
 
 - 主题 API 与插件结构参考了 DSH 官方 `ui-theme` 设计以及社区开源插件 `dsh-yoimiya-theme`、`dsh-wallpaper-skin` 的公开实现。
@@ -129,7 +136,8 @@ foyege-malfoy-theme/
 **FOYEGE · Malfoy (Patronus Night)** is a theme plugin for DeepSeek Harness (DSH) Web: four lossless 4K wallpapers (3840×2158) rotate every 60 seconds with a 2-second CSS crossfade over a 240-second loop, paired with apricot-orange (`#F7BE82`) user bubbles and composer on deep-brown text, warm-white body text, and translucent dark backings behind assistant messages and full-page panels so everything stays readable over bright artwork.
 
 - **Zero runtime magic**: the carousel is pure CSS (`@property` + keyframes) and respects `prefers-reduced-motion`; the host half only registers four exact static routes (`/malfoy-bg/wall-N.png`); no network calls, no credentials, no host file edits.
-- **Clean uninstall**: every side effect is registered with `ctx.effect`; disabling the plugin removes the injected `<style>` and restores tokens.
+- **Subtle author credit**: a low-opacity 11px `FOYEGE · Author Homepages` badge sits in the bottom-right corner over the wallpaper (never baked into the PNG), with Bilibili / YouTube / X on separate lines — each line is a clickable link that opens the corresponding homepage. A footer shows the current version (`v0.1.1`) and a "Check for updates" button that queries the npm registry on click and reports whether a newer version is available. It brightens only on hover/focus.
+- **Clean uninstall**: every side effect is registered with `ctx.effect`; disabling the plugin removes the injected `<style>`, the credit badge and its click listener, and restores tokens.
 - **Self-check**: `npm run check` verifies manifest, asset integrity, 94 tokens, routing handlers, CSS balance, carousel timeline and WCAG contrast — with Node alone, no dependencies.
 
 ### Install
@@ -145,6 +153,10 @@ Tested on DSH Web `0.2.0-rc.2` (clean profile, Linux) and ContextBuddy-bundled D
 ### Free & Donations
 
 The theme is **free and MIT-licensed** — no paywall, no ads. If it makes your DSH nicer to look at, star the repo, open issues/PRs, or share it. A donation link (WeChat / Afdian / GitHub Sponsors) is **not open yet**; it will be added here once the user base grows.
+
+### Creator links
+
+[Bilibili](https://space.bilibili.com/1383971575) · [YouTube](https://www.youtube.com/@Fo_yege1664) · [X](https://x.com/Foyege24)
 
 ### Disclaimer
 
