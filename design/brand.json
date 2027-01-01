@@ -28,6 +28,14 @@
       "title": "FOYEGE · X"
     }
   ],
+  "github": {
+    "label": "GitHub",
+    "url": "github.com/EvilJoker/patronus-night",
+    "href": "https://github.com/EvilJoker/patronus-night",
+    "title": "EvilJoker/patronus-night · GitHub",
+    "starText": "喜欢就点个 Star",
+    "starTitle": "打开 GitHub 为「守护神·夜幕」点一个 Star"
+  },
   "wallpaper": {
     "count": 4,
     "filePattern": "wall-{n}.png",

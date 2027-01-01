@@ -154,11 +154,17 @@ def dsh_sync(brand, pal, changed):
 
 
 # ── WorkBuddy：生成自包含常量模块 + 同步壁纸 ──────────────────────────
+def wb_credit_lines(brand):
+    """html::after 静态兜底角标文案：标题 + 各社交站点 + GitHub 行 + 点 Star 的心心行 + 版本号。"""
+    github = brand["github"]
+    lines = [brand["creditTitle"]] + [f"{s['label']} {s['url']}" for s in brand["socials"]]
+    lines += [f"{github['label']} {github['url']}", f"♥ {github['starText']}", f"v{brand['version']}"]
+    return "\\A ".join(lines)
+
+
 def wb_generated_source(brand, pal, hashes):
     socials = brand["socials"]
-    credit_lines = "\\A ".join(
-        [brand["creditTitle"]] + [f"{s['label']} {s['url']}" for s in socials] + [f"v{brand['version']}"]
-    )
+    credit_lines = wb_credit_lines(brand)
     rows = "\n".join(
         "    (%s, %s, %s, %s),"
         % tuple(json.dumps(s[k], ensure_ascii=False) for k in ("label", "url", "href", "title"))
@@ -178,6 +184,9 @@ PKG = {json.dumps(brand["package"], ensure_ascii=False)}
 REGISTRY_LATEST = {json.dumps(brand["registryLatest"], ensure_ascii=False)}
 PKG_URL = {json.dumps(brand["pkgUrl"], ensure_ascii=False)}
 RELEASES_URL = {json.dumps(brand["releasesUrl"], ensure_ascii=False)}
+
+# WorkBuddy 适配包的 GitHub 仓库入口 + 点 Star 引导（心形按钮与 GitHub 行同 href）
+GITHUB = {json.dumps(brand["github"], ensure_ascii=False, indent=4)}
 
 SOCIALS = [
 {rows}
@@ -209,6 +218,10 @@ def wb_check(wb_root, brand, pal, hashes, errors):
         errors.append("WorkBuddy CREDIT_TITLE 与真源不一致")
     if ns.get("SOCIALS") != [tuple(s[k] for k in ("label", "url", "href", "title")) for s in brand["socials"]]:
         errors.append("WorkBuddy SOCIALS 与真源不一致")
+    if ns.get("GITHUB") != brand["github"]:
+        errors.append("WorkBuddy GITHUB 与真源 design/brand.json 的 github 不一致")
+    if ns.get("CREDIT_CSS_CONTENT") != wb_credit_lines(brand):
+        errors.append("WorkBuddy CREDIT_CSS_CONTENT 与真源不一致")
     if ns.get("WALL_SHA256") != hashes:
         errors.append("WorkBuddy 壁纸哈希与父库不一致（跑 --sync 同步壁纸）")
     if ns.get("PALETTE") != palette_data(pal):
