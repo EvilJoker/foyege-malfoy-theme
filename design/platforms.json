@@ -21,8 +21,8 @@
       "name": "WorkBuddy Desktop",
       "repo": "https://github.com/EvilJoker/patronus-night",
       "package": "patronus-night",
-      "distribution": "CSS slot + local CDP scripts + systemd guard",
-      "entry": "tools/apply_credit.py",
+      "distribution": "npm (npx patronus-night) + CSS slot",
+      "entry": "packages/workbuddy/install.mjs",
       "sync": "tools/build.py --target workbuddy"
     }
   ]

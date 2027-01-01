@@ -62,7 +62,7 @@ dsh plugin --profile web add dsh-theme-malfoy
 
 ### 其他平台
 
-同一套壁纸和配色也做成了 **WorkBuddy 桌面端皮肤**：[EvilJoker/patronus-night](https://github.com/EvilJoker/patronus-night)。
+同一套壁纸和配色也做成了 **WorkBuddy 桌面端皮肤**（npm `patronus-night`，终端运行 `npx patronus-night` 安装）：[EvilJoker/patronus-night](https://github.com/EvilJoker/patronus-night)。
 
 ### 支持作者
 
@@ -106,7 +106,7 @@ Restart (or reload) the `web` profile and look for "FOYEGE · 马尔福（守护
 
 ### Also for WorkBuddy
 
-The same wallpapers and palette are available as a WorkBuddy desktop skin: [EvilJoker/patronus-night](https://github.com/EvilJoker/patronus-night).
+The same wallpapers and palette are available as a WorkBuddy desktop skin (npm `patronus-night`, install with `npx patronus-night`): [EvilJoker/patronus-night](https://github.com/EvilJoker/patronus-night).
 
 ### Free & MIT
 

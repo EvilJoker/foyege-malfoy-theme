@@ -73,7 +73,7 @@ npm run check     # node --check + tools/verify.mjs：133 个 token、4 张壁�
 主题家族遵循「设计资产收敛成一份，各平台各自独立适配包」的模式（同 Catppuccin）：分发机制各不相同的平台无法共用一个库，因此共享的是资产而非代码。
 
 - 本仓库是**资产真源**：`design/brand.json`、`design/palette.json`、`assets/wall-1..4.png`。
-- 每个平台是**独立仓库 + 独立分发**：DSH 是本仓库（npm `dsh-theme-malfoy` + `cordis.patch.yml`）；WorkBuddy 桌面端是 [EvilJoker/patronus-night](https://github.com/EvilJoker/patronus-night)。新增平台在 `design/platforms.json` 登记后照此接入。
+- 每个平台是**独立仓库 + 独立分发**：DSH 是本仓库（npm `dsh-theme-malfoy` + `cordis.patch.yml`）；WorkBuddy 桌面端是 [EvilJoker/patronus-night](https://github.com/EvilJoker/patronus-night)（npm `patronus-night`，`npx patronus-night` 安装）。新增平台在 `design/platforms.json` 登记后照此接入。
 
 改一次配色 / 壁纸 / 版本号 / 作者主页，跑一次同步即可传到各平台：
 
