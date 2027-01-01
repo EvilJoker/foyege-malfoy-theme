@@ -135,6 +135,10 @@ python3 tools/build.py --sync    # 从真源同步到各平台，并在 WorkBudd
 
 各平台适配包都自带生成后的资产副本（如 `patronus-night/tools/design_generated.py`），运行时不依赖本仓库路径，因此 `共享存储` 等挂载未就绪时也不会断链。
 
+**子库（WorkBuddy 适配包）路径**
+- GitHub：<https://github.com/EvilJoker/patronus-night>
+- 本地：`../patronus-night`
+
 ### 作者主页
 
 - B站：<https://space.bilibili.com/1383971575>
@@ -183,6 +187,10 @@ The theme is **free and MIT-licensed** — no paywall, no ads. If it makes your 
 ### Multi-platform architecture
 
 One set of design assets, one independent adaptor package per platform (the Catppuccin model): this repo is the **source of truth** (`design/*.json`, `assets/wall-1..4.png`), while each platform ships its own self-contained package — DSH here (npm), WorkBuddy desktop at [EvilJoker/patronus-night](https://github.com/EvilJoker/patronus-night) (CSS slot + local scripts). Run `python3 tools/build.py --check` to detect drift or `--sync` to propagate asset changes; every adaptor embeds generated constants so it never depends on another repo's path at runtime.
+
+**Child repo (WorkBuddy adaptor)**
+- GitHub: <https://github.com/EvilJoker/patronus-night>
+- Local: `../patronus-night`
 
 ### Disclaimer
 
