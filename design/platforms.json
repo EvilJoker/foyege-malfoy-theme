@@ -1,0 +1,29 @@
+{
+  "$comment": "平台适配包注册表。新增平台时在此登记，并在各平台独立仓库/目录实现 assets.json 中声明的注入方式；资产真源统一在父库 design/ 与 assets/。",
+  "sourceOfTruth": "foyege-malfoy-theme",
+  "assets": {
+    "wallpapers": "assets/wall-{1..4}.png",
+    "brand": "design/brand.json",
+    "palette": "design/palette.json"
+  },
+  "platforms": [
+    {
+      "id": "dsh",
+      "name": "DeepSeek Harness (DSH Web)",
+      "repo": "https://github.com/EvilJoker/foyege-malfoy-theme",
+      "package": "dsh-theme-malfoy",
+      "distribution": "npm + cordis.patch.yml",
+      "entry": "lib/client.js",
+      "sync": "tools/build.py --target dsh"
+    },
+    {
+      "id": "workbuddy",
+      "name": "WorkBuddy Desktop",
+      "repo": "https://github.com/EvilJoker/patronus-night",
+      "package": "patronus-night",
+      "distribution": "CSS slot + local CDP scripts + systemd guard",
+      "entry": "tools/apply_credit.py",
+      "sync": "tools/build.py --target workbuddy"
+    }
+  ]
+}

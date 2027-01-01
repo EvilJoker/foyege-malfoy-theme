@@ -23,3 +23,6 @@ jobs:
 
       - name: Run offline checks
         run: npm run check
+
+      - name: Verify design assets are in sync
+        run: python3 tools/build.py --check --target dsh

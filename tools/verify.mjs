@@ -336,6 +336,20 @@ check(`过程行次级文字 #C2D0DA on 分块玻璃（58% 深色叠最亮壁纸
 const rBodyWorst = ratio(hex2rgb('#F5EFE6'), over([8, 13, 18], 0.58, wallPeak))
 check(`正文 #F5EFE6 on 分块玻璃（58% 深色叠最亮壁纸均值 116）= ${rBodyWorst.toFixed(2)}:1（≥ 4.5）`, rBodyWorst >= 4.5)
 
+// ── 7 · 设计资产真源一致性 ─────────────────────────────────────────
+console.log('\n[7] design/ 真源一致性')
+const brand = JSON.parse(read('design/brand.json'))
+const pal = JSON.parse(read('design/palette.json'))
+const platforms = JSON.parse(read('design/platforms.json'))
+check('design/brand.json version 与 package.json 一致', brand.version === pkg.version)
+check('design/brand.json 含 3 个作者主页', brand.socials.length === 3)
+check('design/brand.json 社交地址出现在 client.js',
+  brand.socials.every((s) => clientSrc.includes(s.href)))
+check('design/palette.json 强调色/正文色与 client.js 一致',
+  pal.accent.apricot === '#F7BE82' && pal.text.primary === '#F5EFE6' && pal.night === '#0B131A')
+check('design/platforms.json 登记了 dsh 与 workbuddy 两个平台',
+  platforms.platforms.map((p) => p.id).join(',') === 'dsh,workbuddy')
+
 // ── 汇总 ──────────────────────────────────────────────────────────
 console.log('\n' + (failures.length === 0 ? `全部检查通过（${tokenEntries.length} 个 token，4 张壁纸，4 条路由）` : `失败 ${failures.length} 项：` + failures.join('；')))
 for (const n of notes) console.log('  note ' + n)

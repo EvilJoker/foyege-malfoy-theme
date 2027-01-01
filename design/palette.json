@@ -1,0 +1,21 @@
+{
+  "$comment": "守护神·夜幕 调色板真源。各平台可按需引用；DSH 用 apricot 系强调色，WorkBuddy 皮肤用 lantern/moonlight 系强调色，共享夜空底色与文字色。",
+  "night": "#0B131A",
+  "ink": "#1A0F06",
+  "glass": "rgba(8, 13, 18, 0.58)",
+  "glassBlurPx": 10,
+  "accent": {
+    "apricot": "#F7BE82",
+    "apricotHi": "#FFD3A3",
+    "lantern": "#F0A868",
+    "lanternHi": "#FFBC85",
+    "moonlight": "#9FC3DE",
+    "moonlightHi": "#B9D6EA"
+  },
+  "text": {
+    "primary": "#F5EFE6",
+    "secondary": "#D6DEE4",
+    "tertiary": "#C2D0DA",
+    "dim": "#9AAEBB"
+  }
+}

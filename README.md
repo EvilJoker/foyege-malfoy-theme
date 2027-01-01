@@ -109,10 +109,31 @@ foyege-malfoy-theme/
 ├── docs/screenshots/     # README 与市场用截图
 ├── screenshots.json      # 截图清单（awesome-dsh-plugin 自动抓取用）
 ├── submission/           # 投稿草稿与提交清单
-├── tools/verify.mjs      # 离线自检（结构 / 路由 / token / 对比度 / 轮播）
+├── design/               # 多平台设计资产真源（brand / palette / platforms）
+│   ├── brand.json        # 版本、角标文案、作者主页、轮播节奏、分发身份
+│   ├── palette.json      # 调色板真源
+│   └── platforms.json    # 平台适配包注册表
+├── tools/
+│   ├── verify.mjs        # 离线自检（结构 / 路由 / token / 对比度 / 轮播 / 真源）
+│   └── build.py          # 多平台资产同步与漂移校验（--check / --sync）
 ├── LICENSE               # MIT（代码）+ 素材条款附注
 └── README.md
 ```
+
+### 多平台架构（一份资产，多个独立适配包）
+
+主题家族遵循「**设计资产收敛成一份，各平台各自独立适配包**」的模式（同 Catppuccin）：分发机制各不相同的平台无法共用一个库，因此共享的是资产而非代码。
+
+- 本仓库是**资产真源**：`design/brand.json`、`design/palette.json`、`assets/wall-1..4.png`。
+- 每个平台是**独立仓库 + 独立分发**：DSH 是本仓库（npm + cordis.patch.yml）；WorkBuddy 桌面端是 [EvilJoker/patronus-night](https://github.com/EvilJoker/patronus-night)（CSS 槽位 + 本地脚本 + systemd 守卫）；新增平台在 `design/platforms.json` 登记后照此接入。
+- 改一次配色 / 壁纸 / 版本号 / 作者主页，跑一次同步即可传到所有平台：
+
+```sh
+python3 tools/build.py --check   # 校验各平台与真源是否漂移（CI 自动跑 --target dsh）
+python3 tools/build.py --sync    # 从真源同步到各平台，并在 WorkBuddy 仓库生成自包含常量模块
+```
+
+各平台适配包都自带生成后的资产副本（如 `patronus-night/tools/design_generated.py`），运行时不依赖本仓库路径，因此 `共享存储` 等挂载未就绪时也不会断链。
 
 ### 作者主页
 
@@ -158,6 +179,10 @@ The theme is **free and MIT-licensed** — no paywall, no ads. If it makes your 
 ### Creator links
 
 [Bilibili](https://space.bilibili.com/1383971575) · [YouTube](https://www.youtube.com/@Fo_yege1664) · [X](https://x.com/Foyege24)
+
+### Multi-platform architecture
+
+One set of design assets, one independent adaptor package per platform (the Catppuccin model): this repo is the **source of truth** (`design/*.json`, `assets/wall-1..4.png`), while each platform ships its own self-contained package — DSH here (npm), WorkBuddy desktop at [EvilJoker/patronus-night](https://github.com/EvilJoker/patronus-night) (CSS slot + local scripts). Run `python3 tools/build.py --check` to detect drift or `--sync` to propagate asset changes; every adaptor embeds generated constants so it never depends on another repo's path at runtime.
 
 ### Disclaimer
 
