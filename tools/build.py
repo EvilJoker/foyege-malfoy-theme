@@ -3,7 +3,7 @@
 """多平台主题资产同步与漂移校验（唯一真源 = 本仓库 design/ + assets/）。
 
 架构：设计资产收敛在父库 foyege-malfoy-theme，各平台适配包保持独立、
-各自自带生成后的资产副本（不跨 共享存储 挂载做运行时依赖）。
+各自自带生成后的资产副本（不跨共享存储挂载做运行时依赖）。
 
 用法：
   python3 tools/build.py --check                 # 校验所有平台是否与真源一致（CI 可跑）
@@ -12,7 +12,7 @@
   python3 tools/build.py --sync --target workbuddy  # 只同步 WorkBuddy 皮肤仓库
   python3 tools/build.py --workbuddy-root /path/to/patronus-night --sync
 
-WorkBuddy 仓库路径默认取环境变量 PATRONUS_NIGHT_ROOT，否则用本机约定路径；
+WorkBuddy 仓库路径默认取环境变量 PATRONUS_NIGHT_ROOT，否则按同级目录 ../patronus-night 推断；
 同步产物 design_generated.py 直接写入 WorkBuddy 仓库，运行时零外部依赖。
 """
 import argparse
@@ -29,10 +29,7 @@ DESIGN = ROOT / "design"
 ASSETS = ROOT / "assets"
 CLIENT_JS = ROOT / "lib" / "client.js"
 DEFAULT_WB_ROOT = Path(
-    os.environ.get(
-        "PATRONUS_NIGHT_ROOT",
-        str(ROOT.parent / "patronus-night"),
-    )
+    os.environ.get("PATRONUS_NIGHT_ROOT") or (ROOT.parent / "patronus-night")
 )
 
 
@@ -175,7 +172,7 @@ def wb_generated_source(brand, pal, hashes):
 """由父库 foyege-malfoy-theme/tools/build.py 自动生成 —— 请勿手改。
 
 唯一真源：父库 design/brand.json、design/palette.json、assets/wall-*.png。
-本文件随 WorkBuddy 皮肤仓库一并分发，运行时零外部依赖（不读 共享存储）。
+本文件随 WorkBuddy 皮肤仓库一并分发，运行时零外部依赖（不读共享存储）。
 改资产时：在父库改 design/*.json → 跑 python3 tools/build.py --sync。
 """
 VERSION = {json.dumps(brand["version"], ensure_ascii=False)}

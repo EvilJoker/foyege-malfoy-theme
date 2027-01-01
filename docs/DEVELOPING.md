@@ -82,7 +82,7 @@ python3 tools/build.py --check      # 校验各平台与真源是否漂移（CI 
 python3 tools/build.py --sync       # 从真源同步到各平台，并在 WorkBuddy 仓库生成自包含常量模块
 ```
 
-- WorkBuddy 仓库路径默认取环境变量 `PATRONUS_NIGHT_ROOT`；未设置时用 `tools/build.py` 里的本机约定路径，也可用 `--workbuddy-root /path/to/patronus-night` 显式指定。
+- WorkBuddy 仓库路径默认取环境变量 `PATRONUS_NIGHT_ROOT`；未设置时按与父库同级的 `../patronus-night` 推断，也可用 `--workbuddy-root /path/to/patronus-night` 显式指定。
 - 同步产物：`lib/client.js` 中标记的常量与 `SOCIALS` 块、`package.json` 的 version；WorkBuddy 仓库的 `tools/design_generated.py` 与壁纸副本。
 - 各平台适配包都自带生成后的资产副本（如 `patronus-night/tools/design_generated.py`），运行时不依赖本仓库路径。
 - 注意：`patronus-night/packages/workbuddy/install.mjs` 顶部也有一份作者角标数据，改动 `design/brand.json` 的版本 / 社交链接 / GitHub 入口时需手动同步这一处。
