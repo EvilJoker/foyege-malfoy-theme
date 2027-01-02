@@ -38,7 +38,7 @@ npm 发布需要鉴权，二选一；**推荐 1**，两者可同时配置（1 �
 
 ### 方式 1：OIDC Trusted Publisher（推荐，无密钥、免 2FA）
 
-在 npmjs.com 登录 `ashtonsun` → 打开 <https://www.npmjs.com/package/dsh-theme-malfoy/access> → **Publishing access** → **Set up connection / Add trusted publisher**，选择 **GitHub Actions**，填写：
+在 npmjs.com 登录你的 npm 账号 → 打开 <https://www.npmjs.com/package/dsh-theme-malfoy/access> → **Publishing access** → **Set up connection / Add trusted publisher**，选择 **GitHub Actions**，填写：
 
 | 字段 | 值 |
 |---|---|
