@@ -64,7 +64,7 @@ dsh plugin --profile web add dsh-theme-malfoy
 
 同一套壁纸和配色也做成了 **WorkBuddy 桌面端皮肤**（npm `patronus-night`，终端运行 `npx patronus-night` 安装）：[EvilJoker/patronus-night](https://github.com/EvilJoker/patronus-night)。
 
-### 支持作者
+### 支持 FOYEGE
 
 主题**完全免费、MIT 开源**，没有付费墙，也不会有广告。做这个主题纯粹是出于对 FOYEGE 的马尔福的喜爱，所以也把 FOYEGE 的主页链接内置在了角标里。觉得好看的话，去 GitHub 点个 Star，或者推荐给同样在用 DSH 的朋友；有问题、有需求、有想法，欢迎在 [Issues](https://github.com/EvilJoker/foyege-malfoy-theme/issues) 里留言，后续会持续把更多 FOYEGE 马尔福的照片更新进主题里。打赏入口暂时没开，等用的人多起来再补在这里。
 
@@ -108,7 +108,7 @@ Restart (or reload) the `web` profile and look for "FOYEGE · 马尔福（守护
 
 The same wallpapers and palette are available as a WorkBuddy desktop skin (npm `patronus-night`, install with `npx patronus-night`): [EvilJoker/patronus-night](https://github.com/EvilJoker/patronus-night).
 
-### Free & MIT
+### Support FOYEGE
 
 The theme is free and MIT-licensed — no paywall, no ads. It was made purely out of love for FOYEGE's Malfoy, and FOYEGE's homepage links are built into the bottom-right badge. If you like it, star the repo or share it with a friend; questions, requests and ideas are welcome in [Issues](https://github.com/EvilJoker/foyege-malfoy-theme/issues), and more FOYEGE Malfoy photos will keep being added in future updates. Donations are not open yet.
 
