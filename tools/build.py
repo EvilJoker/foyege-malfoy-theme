@@ -88,6 +88,17 @@ def dsh_socials_block(brand):
     return "    const SOCIALS = [\n" + rows + "\n    ]\n"
 
 
+LABEL_EN_RE = re.compile(r"    const LABEL_EN = \{[^}]*\}\n")
+
+
+def dsh_label_en_block(brand):
+    rows = "\n".join(
+        "      %s: %s," % (js_str(s["label"]), js_str(s.get("labelEn", s["label"])))
+        for s in brand["socials"]
+    )
+    return "    const LABEL_EN = {\n" + rows + "\n    }\n"
+
+
 def dsh_const_pattern(key):
     return re.compile(r"^(    const " + re.escape(key) + r" = )'[^']*'(.*)$", re.M)
 
@@ -104,6 +115,9 @@ def dsh_check(brand, pal, errors):
     want = dsh_socials_block(brand)
     if not m or m.group(0) != want:
         errors.append("DSH lib/client.js 的 SOCIALS 与 design/brand.json 不一致")
+    m = LABEL_EN_RE.search(src)
+    if not m or m.group(0) != dsh_label_en_block(brand):
+        errors.append("DSH lib/client.js 的 LABEL_EN 与 design/brand.json 不一致")
     # 轮播节奏
     if f"const FADE_MS = {brand['wallpaper']['fadeMs']}" not in src:
         errors.append(f"DSH FADE_MS 应为 {brand['wallpaper']['fadeMs']}")
@@ -132,6 +146,10 @@ def dsh_sync(brand, pal, changed):
     src, n = SOCIALS_RE.subn(lambda _m: dsh_socials_block(brand), src, count=1)
     if n != 1:
         raise RuntimeError("DSH SOCIALS 块锚点未命中")
+    # LABEL_EN 块
+    src, n = LABEL_EN_RE.subn(lambda _m: dsh_label_en_block(brand), src, count=1)
+    if n != 1:
+        raise RuntimeError("DSH LABEL_EN 块锚点未命中")
     # 轮播节奏
     for key, val in (("FADE_MS", brand["wallpaper"]["fadeMs"]), ("STEP_MS", brand["wallpaper"]["stepMs"])):
         pat = re.compile(r"^      const " + key + r" = \d+$", re.M)
@@ -151,22 +169,49 @@ def dsh_sync(brand, pal, changed):
 
 
 # ── WorkBuddy：生成自包含常量模块 + 同步壁纸 ──────────────────────────
-def wb_credit_lines(brand):
-    """html::after 静态兜底角标文案：标题 + 各社交站点 + GitHub 行 + 点 Star 的心心行 + 版本号。"""
+def wb_credit_lines(brand, lang="zh"):
+    """html::after 静态兜底角标文案：标题 + 各社交站点 + GitHub 行 + 点 Star 的心心行 + 版本号。
+    中文版沿用旧文案（B站 label）；英文版站点用 labelEn，文案取 i18n.en。"""
     github = brand["github"]
-    lines = [brand["creditTitle"]] + [f"{s['label']} {s['url']}" for s in brand["socials"]]
-    lines += [f"{github['label']} {github['url']}", f"♥ {github['starText']}", f"v{brand['version']}"]
+    en = lang == "en"
+    lines = [brand["creditTitle"]]
+    lines += [f"{s.get('labelEn', s['label']) if en else s['label']} {s['url']}" for s in brand["socials"]]
+    lines += [f"{github['label']} {github['url']}"]
+    star = github.get("starTextEn") if en else github["starText"]
+    lines += [f"♥ {star}", f"v{brand['version']}"]
     return "\\A ".join(lines)
+
+
+def wb_rows(socials, en=False):
+    """SOCIALS 行元组 (label, url, href, title)。英文版 label/title 用 labelEn/titleEn（无则回退）。"""
+    return [
+        tuple(
+            (
+                s.get("labelEn", s["label"]) if (en and k == "label")
+                else s.get("titleEn", s["title"]) if (en and k == "title")
+                else s[k]
+            )
+            for k in ("label", "url", "href", "title")
+        )
+        for s in socials
+    ]
 
 
 def wb_generated_source(brand, pal, hashes):
     socials = brand["socials"]
     credit_lines = wb_credit_lines(brand)
+    credit_lines_en = wb_credit_lines(brand, "en")
     rows = "\n".join(
         "    (%s, %s, %s, %s),"
-        % tuple(json.dumps(s[k], ensure_ascii=False) for k in ("label", "url", "href", "title"))
-        for s in socials
+        % tuple(json.dumps(v, ensure_ascii=False) for v in row)
+        for row in wb_rows(socials)
     )
+    rows_en = "\n".join(
+        "    (%s, %s, %s, %s),"
+        % tuple(json.dumps(v, ensure_ascii=False) for v in row)
+        for row in wb_rows(socials, en=True)
+    )
+    i18n = brand.get("i18n", {})
     return f'''#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """由父库 foyege-malfoy-theme/tools/build.py 自动生成 —— 请勿手改。
@@ -185,12 +230,22 @@ RELEASES_URL = {json.dumps(brand["releasesUrl"], ensure_ascii=False)}
 # WorkBuddy 适配包的 GitHub 仓库入口 + 点 Star 引导（心形按钮与 GitHub 行同 href）
 GITHUB = {json.dumps(brand["github"], ensure_ascii=False, indent=4)}
 
+# 中文（默认）作者主页行：label 沿用旧文案（B站）
 SOCIALS = [
 {rows}
 ]
 
-# html::after 静态兜底角标文案（每站点一行 + 版本号）
+# 英文作者主页行：label 用 labelEn（Bilibili），文案见 I18N["en"]
+SOCIALS_EN = [
+{rows_en}
+]
+
+# 角标中英文两套界面文案（父库 brand.json 的 i18n）
+I18N = {json.dumps(i18n, ensure_ascii=False, indent=4)}
+
+# html::after 静态兜底角标文案（每站点一行 + 版本号）；_EN 为英文版
 CREDIT_CSS_CONTENT = {json.dumps(credit_lines, ensure_ascii=False)}
+CREDIT_CSS_CONTENT_EN = {json.dumps(credit_lines_en, ensure_ascii=False)}
 
 # 调色板（供皮肤生成脚本引用，避免与父库漂移）
 PALETTE = {json.dumps(palette_data(pal), ensure_ascii=False, indent=4)}
@@ -215,10 +270,16 @@ def wb_check(wb_root, brand, pal, hashes, errors):
         errors.append("WorkBuddy CREDIT_TITLE 与真源不一致")
     if ns.get("SOCIALS") != [tuple(s[k] for k in ("label", "url", "href", "title")) for s in brand["socials"]]:
         errors.append("WorkBuddy SOCIALS 与真源不一致")
+    if ns.get("SOCIALS_EN") != wb_rows(brand["socials"], en=True):
+        errors.append("WorkBuddy SOCIALS_EN 与真源不一致")
+    if ns.get("I18N") != brand.get("i18n", {}):
+        errors.append("WorkBuddy I18N 与真源 design/brand.json 的 i18n 不一致")
     if ns.get("GITHUB") != brand["github"]:
         errors.append("WorkBuddy GITHUB 与真源 design/brand.json 的 github 不一致")
     if ns.get("CREDIT_CSS_CONTENT") != wb_credit_lines(brand):
         errors.append("WorkBuddy CREDIT_CSS_CONTENT 与真源不一致")
+    if ns.get("CREDIT_CSS_CONTENT_EN") != wb_credit_lines(brand, "en"):
+        errors.append("WorkBuddy CREDIT_CSS_CONTENT_EN 与真源不一致")
     if ns.get("WALL_SHA256") != hashes:
         errors.append("WorkBuddy 壁纸哈希与父库不一致（跑 --sync 同步壁纸）")
     if ns.get("PALETTE") != palette_data(pal):

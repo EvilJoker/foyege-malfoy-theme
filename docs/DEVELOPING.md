@@ -45,7 +45,7 @@ foyege-malfoy-theme/
     - 侧栏、顶栏、模态面板、设置 / 插件等整页用深色毛玻璃（`backdrop-filter: blur`）；
     - 弹出菜单 / 浮层（右键菜单、模型选择、搜索下拉）改 `--dsw-menu-surface-fill`、`--dsw-alias-card-fill` 等 token 为 94% 深色底（暖白文字 14.79:1）。
   - **轮播**：`STEP_MS = 60000`、`FADE_MS = 2000`。低频 JS 每 60 秒切一次图 + CSS `opacity` 2 秒过渡；仅淡化期间两层同时合成，其余 58 秒隐藏层 `display:none`，只有一层静止 4K 图（早先用 `@property <image>` 动画每帧重合成两层，实测 DSH web 只有 ~13 FPS，现为 ~60 FPS）。`prefers-reduced-motion` 时停在首张。
-  - **作者角标**：背景右下角 11px、默认 0.58 透明度，B站 / YouTube / X 每站一行可点，底部是版本号与「检查更新」（点击时请求 npm registry 对比最新版本）。不烧进壁纸 PNG。
+  - **作者角标**：背景右下角 11px、默认 0.58 透明度，B站 / YouTube / X 每站一行可点，底部是版本号、中 / EN 语言切换与「检查更新」（点击时请求 npm registry 对比最新版本）。不烧进壁纸 PNG。角标中英文案由 `design/brand.json` 的 `i18n` 提供；默认跟随 `navigator.language`（zh 开头为中文，其余英文），点「中文 / EN」后写入 `localStorage` 的 `dsh-theme-malfoy-credit-lang`，之后以手动选择为准。
   - **清理**：所有副作用登记在 `ctx.effect`，停用/卸载时移除 `<style>`、右下角角标和 `html[data-dsh-malfoy]` 并释放 token 覆盖。
 - 平时零外部网络请求；只有点击站点行或「检查更新」才访问对应网站 / npm registry。
 
@@ -83,9 +83,9 @@ python3 tools/build.py --sync       # 从真源同步到各平台，并在 WorkB
 ```
 
 - WorkBuddy 仓库路径默认取环境变量 `PATRONUS_NIGHT_ROOT`；未设置时按与父库同级的 `../patronus-night` 推断，也可用 `--workbuddy-root /path/to/patronus-night` 显式指定。
-- 同步产物：`lib/client.js` 中标记的常量与 `SOCIALS` 块、`package.json` 的 version；WorkBuddy 仓库的 `tools/design_generated.py` 与壁纸副本。
+- 同步产物：`lib/client.js` 中标记的常量与 `SOCIALS` / `LABEL_EN` 块、`package.json` 的 version；WorkBuddy 仓库的 `tools/design_generated.py`（含 `SOCIALS_EN`、`I18N`、英文静态兜底文案）与壁纸副本。
 - 各平台适配包都自带生成后的资产副本（如 `patronus-night/tools/design_generated.py`），运行时不依赖本仓库路径。
-- 注意：`patronus-night/packages/workbuddy/install.mjs` 顶部也有一份作者角标数据，改动 `design/brand.json` 的版本 / 社交链接 / GitHub 入口时需手动同步这一处。
+- 注意：`patronus-night/packages/workbuddy/install.mjs` 顶部也有一份作者角标数据（含 `SOCIALS_EN` 与 `I18N`），改动 `design/brand.json` 的版本 / 社交链接 / GitHub 入口 / i18n 时需手动同步这一处。
 
 ## 发版
 

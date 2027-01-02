@@ -210,6 +210,17 @@ const pkgVersion = JSON.parse(read('package.json')).version
 check(`角标显示版本号 v${pkgVersion} 与 package.json 一致`, badgeEl.innerHTML.includes(`>v${pkgVersion}<`))
 check('角标含「检查更新」按钮与点击监听', badgeEl.innerHTML.includes('data-malfoy-check')
   && (badgeEl.listeners.click || []).length === 1)
+// 中 / 英角标切换：默认中文（测试环境无 navigator → 走 en 回退？不，无 navigator 视为 en）
+check('角标含中 / EN 语言切换按钮与 aria-pressed 状态',
+  (badgeEl.innerHTML.match(/data-malfoy-lang="(zh|en)"/g) || []).length === 2
+  && badgeEl.innerHTML.includes('aria-pressed="true"') && badgeEl.innerHTML.includes('aria-pressed="false"'))
+check('中文文案齐全（作者主页 / 检查更新 / 检查中 / 已是最新版本 / 前往更新 / 查看发布页）',
+  ['FOYEGE · 作者主页', '检查更新', '检查中…', '已是最新版本', '前往更新', '查看发布页', '发现新版本 v{latest}'].every((s) => css.includes(s) || clientSrc.includes(s)))
+check('英文文案齐全（Author Links / Check for updates / Checking / up to date / Update now / View releases）',
+  ['FOYEGE · Author Links', 'Check for updates', 'Checking…', "You're up to date", 'Update now', 'View releases', 'New version v{latest}'].every((s) => clientSrc.includes(s)))
+check('语言偏好存于 localStorage（dsh-theme-malfoy-credit-lang）且默认跟随 navigator.language',
+  clientSrc.includes("'dsh-theme-malfoy-credit-lang'") && clientSrc.includes('/^zh/i.test')
+  && clientSrc.includes('localStorage.getItem(LANG_KEY)') && clientSrc.includes('localStorage.setItem(LANG_KEY, next)'))
 check('检查更新仅按点击触发、请求 npm registry', clientSrc.includes('registry.npmjs.org/${PKG}/latest')
   && clientSrc.includes('cmpVer(latest, VERSION)'))
 
@@ -285,6 +296,83 @@ rmCaptured.factory(() => { throw new Error('client 不应 require 模块') }).ap
 })
 check('reduced-motion 时停留首张壁纸（不启动轮播定时器）', rmTimers.intervals === 0 && rmTimers.timeouts === 0)
 for (const c of rmEffects.reverse()) c()
+
+// ── 4b · 角标语言切换（行为级桩：localStorage + navigator + 点击事件）────────
+console.log('\n[4b] 角标语言切换')
+function mountCreditWith({ navLang = 'zh-CN', stored = null } = {}) {
+  let spec = null
+  const store = new Map(stored ? [['dsh-theme-malfoy-credit-lang', stored]] : [])
+  const created = []
+  const makeEl = (tag) => {
+    const el = {
+      tag, id: '', _html: '', attrs: {}, mounted: false, children: [], listeners: {},
+      setAttribute(k, v) { this.attrs[k] = v },
+      getAttribute(k) { return this.attrs[k] },
+      addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn) },
+      removeEventListener(type, fn) { this.listeners[type] = (this.listeners[type] || []).filter((f) => f !== fn) },
+      remove() { this.mounted = false },
+      append(c) { this.children.push(c); c.mounted = true },
+      querySelector() { return null },
+      set innerHTML(v) { this._html = v } ,
+      get innerHTML() { return this._html },
+      // 让事件委托的 e.target.closest 能拿到按钮
+      closest(sel) { return this._closest ? this._closest(sel) : null },
+    }
+    created.push(el)
+    return el
+  }
+  const body = makeEl('body')
+  const doc = {
+    getElementById() { return null },
+    createElement(tag) { return makeEl(tag) },
+    head: { append(c) { c.mounted = true } },
+    body,
+    documentElement: { attrs: {}, setAttribute(k, v) { this.attrs[k] = v }, removeAttribute(k) { delete this.attrs[k] } },
+  }
+  const ls = {
+    getItem(k) { return store.has(k) ? store.get(k) : null },
+    setItem(k, v) { store.set(k, String(v)) },
+    removeItem(k) { store.delete(k) },
+  }
+  vm.runInNewContext(clientSrc, {
+    window: { __ModuleLoader__: { load(s) { spec = s } }, matchMedia: () => ({ matches: true }) },
+    document: doc,
+    navigator: { language: navLang },
+    localStorage: ls,
+    console,
+    ...timerApi,
+  })
+  const fx = []
+  spec.factory(() => { throw new Error('client 不应 require 模块') }).apply({
+    get: clientCtx.get,
+    effect(fn) { const c = fn(); if (typeof c === 'function') fx.push(c) },
+  })
+  const badge = body.children.find((c) => c.id === 'dsh-theme-malfoy-credit')
+  const fire = (attrs) => {
+    const target = { closest: (sel) => {
+      const m = sel.match(/^\[([a-z-]+)\]$/)
+      return m && attrs[m[1]] !== undefined ? { getAttribute: (k) => attrs[k] } : null
+    } }
+    for (const fn of badge.listeners.click || []) fn({ target })
+  }
+  return { badge, fire, store, fx }
+}
+const zhMount = mountCreditWith({ navLang: 'zh-CN' })
+check('系统中文（zh-CN）时默认显示中文角标', zhMount.badge.innerHTML.includes('FOYEGE · 作者主页') && zhMount.badge.innerHTML.includes('>检查更新<'))
+const enMount = mountCreditWith({ navLang: 'en-US' })
+check('系统英文（en-US）时默认显示英文角标', enMount.badge.innerHTML.includes('FOYEGE · Author Links') && enMount.badge.innerHTML.includes('>Check for updates<') && enMount.badge.innerHTML.includes('>Bilibili<'))
+enMount.fire({ 'data-malfoy-lang': 'en' })
+const enMountToZh = mountCreditWith({ navLang: 'en-US' })
+enMountToZh.fire({ 'data-malfoy-lang': 'zh' })
+check('点「中文」后文案切回中文并写入 localStorage', enMountToZh.badge.innerHTML.includes('FOYEGE · 作者主页') && enMountToZh.store.get('dsh-theme-malfoy-credit-lang') === 'zh')
+const zhMountToEn = mountCreditWith({ navLang: 'zh-CN' })
+zhMountToEn.fire({ 'data-malfoy-lang': 'en' })
+check('点「EN」后界面切成英文并写入 localStorage（含 Bilibili 与 Love it? Star it 之外的文案）',
+  zhMountToEn.badge.innerHTML.includes('FOYEGE · Author Links') && zhMountToEn.badge.innerHTML.includes('>Bilibili<')
+  && zhMountToEn.badge.innerHTML.includes('aria-pressed="true"') && zhMountToEn.store.get('dsh-theme-malfoy-credit-lang') === 'en')
+const storedMount = mountCreditWith({ navLang: 'zh-CN', stored: 'en' })
+check('localStorage 已存 en 时，优先于系统中文显示英文', storedMount.badge.innerHTML.includes('FOYEGE · Author Links'))
+for (const m of [zhMount, enMount, enMountToZh, zhMountToEn, storedMount]) for (const c of m.fx.reverse()) c()
 
 // ── 5 · 宿主半边资源路由 ──────────────────────────────────────────
 console.log('\n[5] lib/index.js（宿主半边路由）')

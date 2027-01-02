@@ -11,9 +11,11 @@
   "socials": [
     {
       "label": "B站",
+      "labelEn": "Bilibili",
       "url": "space.bilibili.com/1383971575",
       "href": "https://space.bilibili.com/1383971575",
-      "title": "FOYEGE · 哔哩哔哩"
+      "title": "FOYEGE · 哔哩哔哩",
+      "titleEn": "FOYEGE · Bilibili"
     },
     {
       "label": "YouTube",
@@ -34,7 +36,9 @@
     "href": "https://github.com/EvilJoker/patronus-night",
     "title": "EvilJoker/patronus-night · GitHub",
     "starText": "喜欢就点个 Star",
-    "starTitle": "打开 GitHub 为「守护神·夜幕」点一个 Star"
+    "starTextEn": "Love it? Star it",
+    "starTitle": "打开 GitHub 为「守护神·夜幕」点一个 Star",
+    "starTitleEn": "Open GitHub and star Patronus Night"
   },
   "wallpaper": {
     "count": 4,
@@ -42,5 +46,39 @@
     "stepMs": 60000,
     "fadeMs": 2000,
     "assetVersion": "1"
+  },
+  "i18n": {
+    "zh": {
+      "creditTitle": "FOYEGE · 作者主页",
+      "check": "检查更新",
+      "checkTitle": "检查 npm 上的最新版本",
+      "checking": "检查中…",
+      "latest": "已是最新版本",
+      "newVersion": "发现新版本 v{latest} · ",
+      "updateLink": "前往更新",
+      "failed": "检查失败 · ",
+      "releasesLink": "查看发布页",
+      "langGroup": "切换角标语言",
+      "langZh": "中文",
+      "langEn": "EN",
+      "langZhTitle": "切换为中文",
+      "langEnTitle": "Switch to English"
+    },
+    "en": {
+      "creditTitle": "FOYEGE · Author Links",
+      "check": "Check for updates",
+      "checkTitle": "Check the latest version on npm",
+      "checking": "Checking…",
+      "latest": "You're up to date",
+      "newVersion": "New version v{latest} · ",
+      "updateLink": "Update now",
+      "failed": "Check failed · ",
+      "releasesLink": "View releases",
+      "langGroup": "Switch badge language",
+      "langZh": "中文",
+      "langEn": "EN",
+      "langZhTitle": "切换为中文",
+      "langEnTitle": "Switch to English"
+    }
   }
 }
