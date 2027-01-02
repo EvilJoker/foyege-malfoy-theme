@@ -7,7 +7,7 @@
 
 [![npm](https://img.shields.io/badge/npm-dsh--theme--malfoy-F7BE82)](https://www.npmjs.com/package/dsh-theme-malfoy)
 [![license](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
-[![dsh](https://img.shields.io/badge/DSH-%E2%89%A50.2.0-1A0F06)](package.json)
+[![dsh](https://img.shields.io/badge/DSH-%E2%89%A50.1-1A0F06)](package.json)
 
 [中文](#中文) · [English](#english)
 
@@ -35,7 +35,7 @@
 
 ### 安装
 
-需要 DSH `0.2.0` 或更新版本：
+需要 DSH `0.1.0` 或更新版本（`0.2.0` 起有完整壁纸轮播，更早版本自动降级为配色）：
 
 ```sh
 dsh plugin --profile web add dsh-theme-malfoy
@@ -49,14 +49,14 @@ dsh plugin --profile web add dsh-theme-malfoy
 
 | 环境 | 情况 |
 |---|---|
-| DSH Web 0.2.x | ✅ 实测可用（0.2.0-rc.2、0.4.0-rc.1） |
-| DSH Desktop | 未测试，欢迎试用后反馈 |
+| DSH Web | ✅ 实测可用（0.2.0-rc.2、0.4.0-rc.1）；其他版本按能力自动降级 |
+| DSH Desktop | 待实测 |
 
 如果个别页面没套上样式，开个 issue 带上截图和 DSH 版本号就行，我会尽快补上。
 
 ### 常见问题
 
-- **只看到深色配色、没有壁纸？** 旧版 DSH 还没有壁纸服务，升级到 0.2.0 以上即可。
+- **只看到深色配色、没有壁纸？** 旧版 DSH 还没有壁纸服务，主题会自动降级为配色；升级到 0.2.0 以上即可看到四张壁纸轮播。
 - **能把壁纸换成自己的吗？** 可以，见 [docs/DEVELOPING.md](docs/DEVELOPING.md)。
 - **有浅色模式吗？** 没有。「夜幕」和浅色界面是两种气质，这里从头到尾都是夜景。
 
@@ -96,7 +96,7 @@ dsh plugin --profile web add dsh-theme-malfoy
 
 ### Install
 
-Requires DSH `>= 0.2.0`:
+Requires DSH `>= 0.1.0` (full wallpaper rotation from 0.2.0; older versions fall back to colors):
 
 ```sh
 dsh plugin --profile web add dsh-theme-malfoy
