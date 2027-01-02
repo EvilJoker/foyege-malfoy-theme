@@ -66,6 +66,7 @@ npm 发布需要鉴权，二选一；**推荐 1**，两者可同时配置（1 �
 - `0.1.1`：通过 `npm run release:patch` 打 `v0.1.1` tag，**由 GitHub Actions 全自动完成**：自检 → OIDC 发布 npm（带 provenance）→ 确认 registry 可见 → 创建 GitHub Release `v0.1.1` 并附 `.tgz`。整条长期自动发布链路已实测跑通。
 - `0.1.2`：补发带完整右下角作者主页角标的 `lib/client.js`（`0.1.1` 发布的 client 为旧版），同时把 `engines.dsh` 放宽到 `>=0.1.0-0`。同样由 tag 触发自动发布。
 - `0.2.0`：DSH Web（Windows / WSL）与 Desktop 全端实测通过后的正式版；与 WorkBuddy 子库 `patronus-night@0.2.0` 版本号对齐，封面角标改为发版时自动同步，不再写死。
+- `0.3.0`：角标中 / 英双语切换（默认跟随系统语言，`localStorage` 记住手动选择，整张角标文案两套；真源 `design/brand.json` 的 `i18n` 与 `labelEn/titleEn/starText*`），与子库 `patronus-night@0.3.0` 同步发布。
 
 ## 四、版本规划建议
 
